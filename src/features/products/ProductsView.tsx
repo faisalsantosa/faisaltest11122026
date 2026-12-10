@@ -4,15 +4,18 @@ import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
 import { getTotalPages } from "@/lib/productQuery";
 import { useGetProductsQuery } from "@/services/productsApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { selectViewMode } from "@/store/slices/uiSlice";
-import { ProductGrid } from "./ProductGrid";
-import { ProductTable } from "./ProductTable";
-import { ViewToggle } from "./ViewToggle";
 import {
+  filtersReset,
   pageChanged,
   selectFilters,
   selectFiltersHydrated,
 } from "@/store/slices/productsFilterSlice";
+import { selectViewMode } from "@/store/slices/uiSlice";
+import { EmptyState } from "./EmptyState";
+import { ProductGrid } from "./ProductGrid";
+import { ProductsSkeleton } from "./ProductsSkeleton";
+import { ProductTable } from "./ProductTable";
+import { ViewToggle } from "./ViewToggle";
 
 export function ProductsView() {
   useProductFiltersUrlSync();
@@ -20,27 +23,54 @@ export function ProductsView() {
   const filters = useAppSelector(selectFilters);
   const hydrated = useAppSelector(selectFiltersHydrated);
   const viewMode = useAppSelector(selectViewMode);
-  const { data, isFetching, isError } = useGetProductsQuery(filters, { skip: !hydrated });
-  const totalPages = data ? getTotalPages(data.total) : 1;
+
+  // currentData is only set for the current filters, so the skeleton shows
+  // while a new (uncached) page or search is loading
+  const { currentData, isError, refetch } = useGetProductsQuery(filters, { skip: !hydrated });
+  const totalPages = currentData ? getTotalPages(currentData.total) : 1;
+
+  function renderContent() {
+    if (isError) {
+      return (
+        <EmptyState
+          title="Could not load products"
+          description="Something went wrong while talking to the API."
+          actionLabel="Try again"
+          onAction={refetch}
+        />
+      );
+    }
+    if (!currentData) {
+      return <ProductsSkeleton viewMode={viewMode} />;
+    }
+    if (currentData.products.length === 0) {
+      return (
+        <EmptyState
+          title="No products found"
+          description="Try a different search term or remove some filters."
+          actionLabel="Clear filters"
+          onAction={() => dispatch(filtersReset())}
+        />
+      );
+    }
+    return viewMode === "table" ? (
+      <ProductTable products={currentData.products} />
+    ) : (
+      <ProductGrid products={currentData.products} />
+    );
+  }
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-zinc-500">
-          {isFetching
-            ? "Loading…"
-            : isError
-              ? "Failed to load products."
-              : `${data?.total ?? 0} products`}
+          {currentData ? `${currentData.total} products` : "Loading products…"}
         </p>
         <ViewToggle />
       </div>
-      {data &&
-        (viewMode === "table" ? (
-          <ProductTable products={data.products} />
-        ) : (
-          <ProductGrid products={data.products} />
-        ))}
+
+      {renderContent()}
+
       <div className="flex items-center gap-3 text-sm">
         <button
           type="button"
