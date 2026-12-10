@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
 import { filtersToQueryString, getTotalPages } from "@/lib/productQuery";
@@ -21,9 +22,11 @@ import { Pagination } from "./Pagination";
 import { ProductGrid } from "./ProductGrid";
 import { ProductsSkeleton } from "./ProductsSkeleton";
 import { ProductTable } from "./ProductTable";
-import { QuickEditModal } from "./QuickEditModal";
 import { SearchInput } from "./SearchInput";
 import { ViewToggle } from "./ViewToggle";
+
+// The edit form brings React Hook Form + Yup, so load it only when needed
+const QuickEditModal = dynamic(() => import("./QuickEditModal").then((mod) => mod.QuickEditModal));
 
 export function ProductsView() {
   useProductFiltersUrlSync();
@@ -124,7 +127,7 @@ export function ProductsView() {
 
       <FilterDrawer open={drawerOpen} onClose={closeDrawer} />
       <DeleteProductDialog product={productToDelete} onClose={closeDeleteDialog} />
-      <QuickEditModal product={productToEdit} onClose={closeEditModal} />
+      {productToEdit && <QuickEditModal product={productToEdit} onClose={closeEditModal} />}
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-zinc-500">
