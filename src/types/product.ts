@@ -81,3 +81,27 @@ export interface UpdateProductArgs {
   title: string; // current title, used in toast messages
   changes: ProductUpdate;
 }
+
+export interface ProductVariation {
+  color: string;
+  size: string;
+  sku: string;
+  extraPrice: number;
+}
+
+// Body for POST /products/add. DummyJSON accepts extra fields and echoes them back.
+export interface NewProductPayload {
+  title: string;
+  brand: string;
+  category: string;
+  description: string;
+  price: number;
+  stock: number;
+  discountPercentage?: number;
+  variations: ProductVariation[];
+  weight: number;
+  dimensions: ProductDimensions;
+  isFragile: boolean;
+  hazardousDisclaimer?: boolean;
+  shippingNotes?: string;
+}

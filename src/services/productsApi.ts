@@ -4,6 +4,7 @@ import { buildProductsRequest, filterAndPaginate, type ProductFilters } from "@/
 import {
   type Category,
   type DeleteProductArgs,
+  type NewProductPayload,
   type Product,
   type ProductsResponse,
   type UpdateProductArgs,
@@ -43,6 +44,10 @@ export const productsApi = createApi({
     getProductById: builder.query<Product, number>({
       query: (id) => `/products/${id}`,
       providesTags: (_result, _error, id) => [{ type: "Product", id }],
+    }),
+
+    addProduct: builder.mutation<Product, NewProductPayload>({
+      query: (body) => ({ url: "/products/add", method: "POST", body }),
     }),
 
     deleteProduct: builder.mutation<Product, DeleteProductArgs>({
@@ -133,6 +138,7 @@ export const {
   useGetProductsQuery,
   useGetCategoriesQuery,
   useGetProductByIdQuery,
+  useAddProductMutation,
   useDeleteProductMutation,
   useUpdateProductMutation,
 } = productsApi;
