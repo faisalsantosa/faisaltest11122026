@@ -1,5 +1,5 @@
 import reducer, { initialToastState, toastAdded, toastDismissed } from "./toastSlice";
-import uiReducer, { initialUiState, viewModeChanged } from "./uiSlice";
+import uiReducer, { initialUiState, selectViewMode, viewModeChanged, uiSlice } from "./uiSlice";
 
 describe("toastSlice", () => {
   it("adds toasts with a unique id", () => {
@@ -37,6 +37,7 @@ describe("toastSlice", () => {
 
 describe("uiSlice", () => {
   it("switches the view mode", () => {
-    expect(uiReducer(initialUiState, viewModeChanged("grid")).viewMode).toBe("grid");
+    const state = uiReducer(initialUiState, viewModeChanged("grid"));
+    expect(selectViewMode({ [uiSlice.reducerPath]: state })).toBe("grid");
   });
 });

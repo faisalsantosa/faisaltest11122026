@@ -100,10 +100,16 @@ describe("optimistic update", () => {
       title: "iPhone 15",
       price: 999,
     });
-    expect(selectToasts(store.getState())[0]).toMatchObject({
+    const [toast] = selectToasts(store.getState());
+    expect(toast).toMatchObject({
       type: "error",
       retry: { endpoint: "updateProduct", args: { id: 1, title: "iPhone 15", changes } },
     });
+
+    server.resetHandlers();
+    if (!toast.retry) throw new Error("expected a retry request");
+    await store.dispatch(retryRequest(toast.retry));
+    expect(cachedList(store)?.products[0]).toMatchObject(changes);
   });
 });
 

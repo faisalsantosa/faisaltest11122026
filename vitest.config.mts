@@ -14,8 +14,16 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "json-summary"],
-      include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/app/**/layout.tsx"],
+      // the task asks for >80% on schemas, helpers and slices
+      include: [
+        "src/features/**/*{schema,Schema}*.ts",
+        "src/features/wizard/buildProductPayload.ts",
+        "src/lib/**/*.ts",
+        "src/store/**/*.ts",
+        "src/services/**/*.ts",
+      ],
+      exclude: ["src/**/*.test.{ts,tsx}"],
+      thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
   },
 });
