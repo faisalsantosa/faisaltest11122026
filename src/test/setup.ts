@@ -1,7 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { server } from "./mocks/server";
+
+// jsdom doesn't implement scrolling
+vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
