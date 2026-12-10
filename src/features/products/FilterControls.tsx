@@ -17,6 +17,8 @@ export function FilterControls({
   const dispatch = useAppDispatch();
   const { category, sort } = useAppSelector(selectFilters);
   const { data: categories = [], isLoading } = useGetCategoriesQuery();
+  // keep showing the category from the URL while the list is loading (or if it's unknown)
+  const categoryMissing = category !== "" && !categories.some((item) => item.slug === category);
 
   return (
     <div className={className}>
@@ -28,6 +30,7 @@ export function FilterControls({
         onChange={(event) => dispatch(categoryChanged(event.target.value))}
       >
         <option value="">All categories</option>
+        {categoryMissing && <option value={category}>{isLoading ? "Loading…" : category}</option>}
         {categories.map((item) => (
           <option key={item.slug} value={item.slug}>
             {item.name}

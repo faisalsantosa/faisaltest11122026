@@ -13,7 +13,7 @@ export function Select({ label, id, className = "", children, ...props }: Select
       <div className="relative">
         <select
           id={id}
-          className="w-full appearance-none rounded-lg border border-zinc-300 bg-white py-2 pr-9 pl-3 text-sm focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none"
+          className="w-full appearance-none rounded-lg border border-zinc-300 bg-white py-2 pr-9 pl-3 text-sm focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none disabled:bg-zinc-50 disabled:text-zinc-400"
           {...props}
         >
           {children}
