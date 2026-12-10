@@ -8,7 +8,7 @@ interface ProductGridProps extends ProductActionHandlers {
   products: ProductSummary[];
 }
 
-export function ProductGrid({ products, onDelete }: ProductGridProps) {
+export function ProductGrid({ products, onEdit, onDelete }: ProductGridProps) {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {products.map((product) => (
@@ -48,7 +48,7 @@ export function ProductGrid({ products, onDelete }: ProductGridProps) {
             </div>
             <div className="flex items-center justify-between gap-2">
               <StockBadge stock={product.stock} />
-              <ProductActions product={product} onDelete={onDelete} />
+              <ProductActions product={product} onEdit={onEdit} onDelete={onDelete} />
             </div>
           </div>
         </li>

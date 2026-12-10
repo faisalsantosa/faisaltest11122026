@@ -75,3 +75,9 @@ export interface DeleteProductArgs {
   id: number;
   title: string;
 }
+
+export interface UpdateProductArgs {
+  id: number;
+  title: string; // current title, used in toast messages
+  changes: ProductUpdate;
+}

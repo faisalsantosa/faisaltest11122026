@@ -6,6 +6,7 @@ import {
   type DeleteProductArgs,
   type Product,
   type ProductsResponse,
+  type UpdateProductArgs,
 } from "@/types/product";
 import { baseQueryWithSimulatedFailure } from "./baseQuery";
 
@@ -82,6 +83,49 @@ export const productsApi = createApi({
       },
       // DummyJSON doesn't really delete, so no refetch here (it would bring the item back)
     }),
+
+    updateProduct: builder.mutation<Product, UpdateProductArgs>({
+      query: ({ id, changes }) => ({ url: `/products/${id}`, method: "PUT", body: changes }),
+      async onQueryStarted({ id, title, changes }, { dispatch, getState, queryFulfilled }) {
+        const patches = productsApi.util
+          .selectInvalidatedBy(getState(), [{ type: "Product", id }])
+          .map((entry) => {
+            if (entry.endpointName === "getProducts") {
+              return dispatch(
+                productsApi.util.updateQueryData(
+                  "getProducts",
+                  entry.originalArgs as ProductFilters,
+                  (draft) => {
+                    const product = draft.products.find((item) => item.id === id);
+                    if (product) Object.assign(product, changes);
+                  },
+                ),
+              );
+            }
+            return dispatch(
+              productsApi.util.updateQueryData("getProductById", id, (draft) => {
+                Object.assign(draft, changes);
+              }),
+            );
+          });
+
+        try {
+          await queryFulfilled;
+          dispatch(
+            toastAdded({ type: "success", message: `"${changes.title ?? title}" was updated.` }),
+          );
+        } catch {
+          patches.forEach((patch) => patch.undo());
+          dispatch(
+            toastAdded({
+              type: "error",
+              message: `Could not update "${title}". The change was rolled back.`,
+              retry: { endpoint: "updateProduct", args: { id, title, changes } },
+            }),
+          );
+        }
+      },
+    }),
   }),
 });
 
@@ -90,4 +134,5 @@ export const {
   useGetCategoriesQuery,
   useGetProductByIdQuery,
   useDeleteProductMutation,
+  useUpdateProductMutation,
 } = productsApi;

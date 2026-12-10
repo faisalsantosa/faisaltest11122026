@@ -8,7 +8,7 @@ interface ProductTableProps extends ProductActionHandlers {
   products: ProductSummary[];
 }
 
-export function ProductTable({ products, onDelete }: ProductTableProps) {
+export function ProductTable({ products, onEdit, onDelete }: ProductTableProps) {
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
       <table className="w-full min-w-[720px] text-left text-sm">
@@ -60,7 +60,7 @@ export function ProductTable({ products, onDelete }: ProductTableProps) {
                 {product.rating.toFixed(1)}
               </td>
               <td className="px-4 py-3">
-                <ProductActions product={product} onDelete={onDelete} />
+                <ProductActions product={product} onEdit={onEdit} onDelete={onDelete} />
               </td>
             </tr>
           ))}

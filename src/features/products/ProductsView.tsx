@@ -21,6 +21,7 @@ import { Pagination } from "./Pagination";
 import { ProductGrid } from "./ProductGrid";
 import { ProductsSkeleton } from "./ProductsSkeleton";
 import { ProductTable } from "./ProductTable";
+import { QuickEditModal } from "./QuickEditModal";
 import { SearchInput } from "./SearchInput";
 import { ViewToggle } from "./ViewToggle";
 
@@ -34,6 +35,8 @@ export function ProductsView() {
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const [productToDelete, setProductToDelete] = useState<ProductSummary | null>(null);
   const closeDeleteDialog = useCallback(() => setProductToDelete(null), []);
+  const [productToEdit, setProductToEdit] = useState<ProductSummary | null>(null);
+  const closeEditModal = useCallback(() => setProductToEdit(null), []);
   const activeFilterCount = (filters.category ? 1 : 0) + (filters.sort !== "default" ? 1 : 0);
 
   // currentData is only set for the current filters, so the skeleton shows
@@ -75,9 +78,17 @@ export function ProductsView() {
       );
     }
     return viewMode === "table" ? (
-      <ProductTable products={currentData.products} onDelete={setProductToDelete} />
+      <ProductTable
+        products={currentData.products}
+        onEdit={setProductToEdit}
+        onDelete={setProductToDelete}
+      />
     ) : (
-      <ProductGrid products={currentData.products} onDelete={setProductToDelete} />
+      <ProductGrid
+        products={currentData.products}
+        onEdit={setProductToEdit}
+        onDelete={setProductToDelete}
+      />
     );
   }
 
@@ -113,6 +124,7 @@ export function ProductsView() {
 
       <FilterDrawer open={drawerOpen} onClose={closeDrawer} />
       <DeleteProductDialog product={productToDelete} onClose={closeDeleteDialog} />
+      <QuickEditModal product={productToEdit} onClose={closeEditModal} />
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-zinc-500">

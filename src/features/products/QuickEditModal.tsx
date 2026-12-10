@@ -1,0 +1,132 @@
+"use client";
+
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { FormField, inputClass } from "@/components/ui/FormField";
+import { Modal } from "@/components/ui/Modal";
+import { useGetProductByIdQuery, useUpdateProductMutation } from "@/services/productsApi";
+import { type Product, type ProductSummary } from "@/types/product";
+import { quickEditSchema, type QuickEditValues } from "./quickEditSchema";
+
+interface QuickEditModalProps {
+  product: ProductSummary | null;
+  onClose: () => void;
+}
+
+export function QuickEditModal({ product, onClose }: QuickEditModalProps) {
+  return (
+    <Modal open={product !== null} title="Quick edit" onClose={onClose}>
+      {product && <QuickEditContent productId={product.id} onClose={onClose} />}
+    </Modal>
+  );
+}
+
+function QuickEditContent({ productId, onClose }: { productId: number; onClose: () => void }) {
+  const { data, isLoading, isError } = useGetProductByIdQuery(productId);
+
+  if (isLoading) {
+    return (
+      <div className="animate-pulse space-y-4" aria-label="Loading product">
+        <div className="h-9 rounded-lg bg-zinc-100" />
+        <div className="grid grid-cols-3 gap-3">
+          <div className="h-9 rounded-lg bg-zinc-100" />
+          <div className="h-9 rounded-lg bg-zinc-100" />
+          <div className="h-9 rounded-lg bg-zinc-100" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return <p className="text-sm text-red-600">Could not load this product.</p>;
+  }
+
+  return <QuickEditForm product={data} onClose={onClose} />;
+}
+
+function QuickEditForm({ product, onClose }: { product: Product; onClose: () => void }) {
+  const [updateProduct] = useUpdateProductMutation();
+  const {
+    register,
+    handleSubmit,
+    setFocus,
+    formState: { errors, isDirty },
+  } = useForm<QuickEditValues>({
+    resolver: yupResolver(quickEditSchema),
+    defaultValues: {
+      title: product.title,
+      price: product.price,
+      stock: product.stock,
+      discountPercentage: product.discountPercentage,
+    },
+  });
+
+  useEffect(() => {
+    setFocus("title");
+  }, [setFocus]);
+
+  function onSubmit(values: QuickEditValues) {
+    // optimistic: close right away, the toast shows the result
+    updateProduct({ id: product.id, title: product.title, changes: values });
+    onClose();
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <FormField label="Title" htmlFor="edit-title" error={errors.title?.message}>
+        <input id="edit-title" className={inputClass(!!errors.title)} {...register("title")} />
+      </FormField>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <FormField label="Price ($)" htmlFor="edit-price" error={errors.price?.message}>
+          <input
+            id="edit-price"
+            type="number"
+            step="0.01"
+            className={inputClass(!!errors.price)}
+            {...register("price", { valueAsNumber: true })}
+          />
+        </FormField>
+        <FormField label="Stock" htmlFor="edit-stock" error={errors.stock?.message}>
+          <input
+            id="edit-stock"
+            type="number"
+            className={inputClass(!!errors.stock)}
+            {...register("stock", { valueAsNumber: true })}
+          />
+        </FormField>
+        <FormField
+          label="Discount (%)"
+          htmlFor="edit-discount"
+          error={errors.discountPercentage?.message}
+        >
+          <input
+            id="edit-discount"
+            type="number"
+            step="0.01"
+            className={inputClass(!!errors.discountPercentage)}
+            {...register("discountPercentage", { valueAsNumber: true })}
+          />
+        </FormField>
+      </div>
+
+      <div className="flex justify-end gap-3 pt-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={!isDirty}
+          className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-40"
+        >
+          Save changes
+        </button>
+      </div>
+    </form>
+  );
+}
