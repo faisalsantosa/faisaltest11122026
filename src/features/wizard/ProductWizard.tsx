@@ -7,6 +7,7 @@ import { productWizardSchema, type ProductWizardValues } from "./schemas";
 import { Stepper } from "./Stepper";
 import { BasicInfoStep } from "./steps/BasicInfoStep";
 import { PricingStep } from "./steps/PricingStep";
+import { ShippingStep } from "./steps/ShippingStep";
 import { EMPTY_WIZARD_VALUES, REVIEW_STEP, STEP_FIELDS, WIZARD_STEPS } from "./wizardConfig";
 
 export function ProductWizard() {
@@ -43,7 +44,8 @@ export function ProductWizard() {
 
           {step === 1 && <BasicInfoStep />}
           {step === 2 && <PricingStep />}
-          {step > 2 && <p className="text-sm text-zinc-500">Coming soon.</p>}
+          {step === 3 && <ShippingStep />}
+          {step === REVIEW_STEP && <p className="text-sm text-zinc-500">Coming soon.</p>}
 
           <div className="mt-8 flex justify-between gap-3 border-t border-zinc-100 pt-5">
             <button
