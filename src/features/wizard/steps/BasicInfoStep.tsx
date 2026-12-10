@@ -1,0 +1,62 @@
+"use client";
+
+import { useFormContext, useWatch } from "react-hook-form";
+import { FormField, inputClass } from "@/components/ui/FormField";
+import { useGetCategoriesQuery } from "@/services/productsApi";
+import { type ProductWizardValues } from "../schemas";
+
+export function BasicInfoStep() {
+  const {
+    register,
+    control,
+    formState: { errors },
+  } = useFormContext<ProductWizardValues>();
+  const { data: categories = [], isLoading } = useGetCategoriesQuery();
+  const description = useWatch({ control, name: "description" }) ?? "";
+
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <FormField label="Product title" htmlFor="title" error={errors.title?.message}>
+          <input id="title" className={inputClass(!!errors.title)} {...register("title")} />
+        </FormField>
+      </div>
+
+      <FormField label="Brand" htmlFor="brand" error={errors.brand?.message}>
+        <input id="brand" className={inputClass(!!errors.brand)} {...register("brand")} />
+      </FormField>
+
+      <FormField label="Category" htmlFor="category" error={errors.category?.message}>
+        <select
+          id="category"
+          disabled={isLoading}
+          className={inputClass(!!errors.category)}
+          {...register("category")}
+        >
+          <option value="">{isLoading ? "Loading categories…" : "Select a category"}</option>
+          {categories.map((category) => (
+            <option key={category.slug} value={category.slug}>
+              {category.name}
+            </option>
+          ))}
+        </select>
+      </FormField>
+
+      <div className="sm:col-span-2">
+        <FormField
+          label="Description"
+          htmlFor="description"
+          error={errors.description?.message}
+          hint={`${description.trim().length} characters (minimum 20)`}
+        >
+          <textarea
+            id="description"
+            rows={4}
+            className={inputClass(!!errors.description)}
+            {...register("description")}
+          />
+        </FormField>
+      </div>
+    </div>
+  );
+}

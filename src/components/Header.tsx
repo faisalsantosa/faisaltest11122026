@@ -11,6 +11,12 @@ export function Header() {
           <Link href="/products" className="text-zinc-600 hover:text-zinc-900">
             Products
           </Link>
+          <Link
+            href="/products/new"
+            className="rounded-lg bg-zinc-900 px-3 py-1.5 font-medium text-white hover:bg-zinc-700"
+          >
+            Add product
+          </Link>
         </nav>
       </div>
     </header>
