@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  // Do not let `next dev` write AGENTS.md into the repository.
+  // stop next dev from generating AGENTS.md
   agentRules: false,
   experimental: {
     agentUpgrade: false,

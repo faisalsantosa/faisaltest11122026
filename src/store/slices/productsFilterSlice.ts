@@ -8,8 +8,7 @@ import {
 
 export interface ProductsFilterState {
   filters: ProductFilters;
-  /** False until the filters have been read from the URL for the first time. */
-  hydrated: boolean;
+  hydrated: boolean; // true after the filters were read from the URL
 }
 
 export const initialProductsFilterState: ProductsFilterState = {
@@ -17,16 +16,11 @@ export const initialProductsFilterState: ProductsFilterState = {
   hydrated: false,
 };
 
-/**
- * Client UI state for the inventory directory. Changing any filter other
- * than the page sends the user back to page 1 so results never point past
- * the end of a smaller result set.
- */
+// Changing search, category or sort goes back to page 1
 export const productsFilterSlice = createSlice({
   name: "productsFilter",
   initialState: initialProductsFilterState,
   reducers: {
-    /** Replaces all filters with values read from the URL. */
     filtersHydrated(state, action: PayloadAction<ProductFilters>) {
       state.hydrated = true;
       if (!areFiltersEqual(state.filters, action.payload)) {
@@ -50,7 +44,7 @@ export const productsFilterSlice = createSlice({
       state.filters.page = 1;
     },
     pageChanged(state, action: PayloadAction<number>) {
-      state.filters.page = Math.max(1, Math.trunc(action.payload));
+      state.filters.page = Math.max(1, action.payload);
     },
     filtersReset(state) {
       state.filters = DEFAULT_FILTERS;

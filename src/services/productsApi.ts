@@ -1,17 +1,12 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { API_BASE_URL } from "@/lib/config";
-import { buildProductsRequest, paginateLocally, type ProductFilters } from "@/lib/productQuery";
+import { buildProductsRequest, filterAndPaginate, type ProductFilters } from "@/lib/productQuery";
 import { type Category, type Product, type ProductsResponse } from "@/types/product";
 
-/**
- * Server-state layer. RTK Query owns everything fetched from DummyJSON:
- * results are cached per argument (the filter object), deduplicated, and
- * only the response for the latest arguments is ever rendered.
- */
 export const productsApi = createApi({
   reducerPath: "productsApi",
   baseQuery: fetchBaseQuery({ baseUrl: API_BASE_URL }),
-  tagTypes: ["Product", "ProductList", "Category"],
+  tagTypes: ["Product", "ProductList"],
   keepUnusedDataFor: 120,
   endpoints: (builder) => ({
     getProducts: builder.query<ProductsResponse, ProductFilters>({
@@ -20,11 +15,11 @@ export const productsApi = createApi({
         const result = await baseQuery({ url: request.url, params: request.params });
         if (result.error) return { error: result.error };
 
-        const response = result.data as ProductsResponse;
-        if (request.kind === "searchInCategory") {
-          return { data: paginateLocally(response.products, filters.category, filters.page) };
+        const data = result.data as ProductsResponse;
+        if (request.filterCategoryLocally) {
+          return { data: filterAndPaginate(data.products, filters.category, filters.page) };
         }
-        return { data: response };
+        return { data };
       },
       providesTags: (result) => [
         { type: "ProductList", id: "LIST" },
@@ -35,8 +30,6 @@ export const productsApi = createApi({
 
     getCategories: builder.query<Category[], void>({
       query: () => "/products/categories",
-      providesTags: [{ type: "Category", id: "LIST" }],
-      // Categories rarely change; keep them for the whole session.
       keepUnusedDataFor: 60 * 60,
     }),
 
