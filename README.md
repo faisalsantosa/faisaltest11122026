@@ -7,6 +7,8 @@ Inventory portal built on the [DummyJSON](https://dummyjson.com/docs/products) p
 
 **Stack:** Next.js 16 (App Router), React 19, TypeScript (strict, no `any`), Redux Toolkit + RTK Query, React Hook Form + Yup, Tailwind CSS (no UI library), Vitest + React Testing Library + MSW.
 
+**Next.js:** pages and layout are server components (with metadata), interactive parts are client components. Uses `next/font`, `next/image` (product thumbnails), `next/link`, and `next/dynamic` (the quick edit form is only loaded when Edit is clicked).
+
 ## Screenshots
 
 | Products (filters from the URL)                                | Card view                                                 |
