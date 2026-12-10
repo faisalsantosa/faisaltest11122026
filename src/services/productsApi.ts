@@ -1,11 +1,11 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import { API_BASE_URL } from "@/lib/config";
+import { createApi } from "@reduxjs/toolkit/query/react";
 import { buildProductsRequest, filterAndPaginate, type ProductFilters } from "@/lib/productQuery";
 import { type Category, type Product, type ProductsResponse } from "@/types/product";
+import { baseQueryWithSimulatedFailure } from "./baseQuery";
 
 export const productsApi = createApi({
   reducerPath: "productsApi",
-  baseQuery: fetchBaseQuery({ baseUrl: API_BASE_URL }),
+  baseQuery: baseQueryWithSimulatedFailure,
   tagTypes: ["Product", "ProductList"],
   keepUnusedDataFor: 120,
   endpoints: (builder) => ({

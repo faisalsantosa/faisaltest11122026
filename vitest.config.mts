@@ -10,6 +10,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    env: { NEXT_PUBLIC_SIMULATED_FAILURE_RATE: "0" },
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "json-summary"],
