@@ -1,8 +1,9 @@
 import { combineSlices, configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import { productsApi } from "@/services/productsApi";
+import { productsFilterSlice } from "./slices/productsFilterSlice";
 
-export const rootReducer = combineSlices(productsApi);
+export const rootReducer = combineSlices(productsApi, productsFilterSlice);
 
 export type RootState = ReturnType<typeof rootReducer>;
 
