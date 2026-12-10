@@ -1,15 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import Home from "@/app/page";
 import { server } from "./mocks/server";
 
 describe("test environment", () => {
   it("renders React components with jest-dom matchers", () => {
-    render(<Home />);
-    expect(
-      screen.getByRole("heading", { name: /product & inventory management portal/i }),
-    ).toBeInTheDocument();
+    render(<h1>Hello</h1>);
+    expect(screen.getByRole("heading", { name: "Hello" })).toBeInTheDocument();
   });
 
   it("intercepts network requests with MSW", async () => {

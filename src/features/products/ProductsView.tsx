@@ -4,13 +4,13 @@ import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
 import { getTotalPages } from "@/lib/productQuery";
 import { useGetProductsQuery } from "@/services/productsApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { ProductTable } from "./ProductTable";
 import {
   pageChanged,
   selectFilters,
   selectFiltersHydrated,
 } from "@/store/slices/productsFilterSlice";
 
-/** Inventory directory. Reads filters from Redux, which mirrors the URL. */
 export function ProductsView() {
   useProductFiltersUrlSync();
   const dispatch = useAppDispatch();
@@ -28,14 +28,7 @@ export function ProductsView() {
             ? "Failed to load products."
             : `${data?.total ?? 0} products`}
       </p>
-      <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-        {data?.products.map((product) => (
-          <li key={product.id} className="flex justify-between gap-4 px-4 py-2 text-sm">
-            <span>{product.title}</span>
-            <span className="tabular-nums">${product.price.toFixed(2)}</span>
-          </li>
-        ))}
-      </ul>
+      {data && <ProductTable products={data.products} />}
       <div className="flex items-center gap-3 text-sm">
         <button
           type="button"

@@ -1,0 +1,60 @@
+import Image from "next/image";
+import { formatPrice, getDiscountedPrice } from "@/lib/format";
+import { type ProductSummary } from "@/types/product";
+import { StockBadge } from "./StockBadge";
+
+export function ProductTable({ products }: { products: ProductSummary[] }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <table className="w-full min-w-[720px] text-left text-sm">
+        <thead className="border-b border-zinc-200 bg-zinc-50 text-xs tracking-wide text-zinc-500 uppercase">
+          <tr>
+            <th className="px-4 py-3 font-medium">Product</th>
+            <th className="px-4 py-3 font-medium">Category</th>
+            <th className="px-4 py-3 text-right font-medium">Price</th>
+            <th className="px-4 py-3 font-medium">Stock</th>
+            <th className="px-4 py-3 text-right font-medium">Rating</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-zinc-100">
+          {products.map((product) => (
+            <tr key={product.id} className="hover:bg-zinc-50">
+              <td className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <Image
+                    src={product.thumbnail}
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="size-10 rounded-md bg-zinc-100 object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-zinc-900">{product.title}</p>
+                    <p className="truncate text-xs text-zinc-500">{product.brand ?? "No brand"}</p>
+                  </div>
+                </div>
+              </td>
+              <td className="px-4 py-3 text-zinc-600 capitalize">
+                {product.category.replace(/-/g, " ")}
+              </td>
+              <td className="px-4 py-3 text-right tabular-nums">
+                <p className="font-medium">
+                  {formatPrice(getDiscountedPrice(product.price, product.discountPercentage))}
+                </p>
+                {product.discountPercentage > 0 && (
+                  <p className="text-xs text-zinc-400 line-through">{formatPrice(product.price)}</p>
+                )}
+              </td>
+              <td className="px-4 py-3">
+                <StockBadge stock={product.stock} />
+              </td>
+              <td className="px-4 py-3 text-right text-zinc-600 tabular-nums">
+                {product.rating.toFixed(1)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

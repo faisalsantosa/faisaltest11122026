@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: false,
   },
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "cdn.dummyjson.com" }],
+  },
   turbopack: {
     rules: {
       "*.css": {
