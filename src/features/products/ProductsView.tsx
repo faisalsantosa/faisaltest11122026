@@ -13,10 +13,12 @@ import {
 } from "@/store/slices/productsFilterSlice";
 import { selectViewMode } from "@/store/slices/uiSlice";
 import { EmptyState } from "./EmptyState";
+import { FilterControls } from "./FilterControls";
 import { Pagination } from "./Pagination";
 import { ProductGrid } from "./ProductGrid";
 import { ProductsSkeleton } from "./ProductsSkeleton";
 import { ProductTable } from "./ProductTable";
+import { SearchInput } from "./SearchInput";
 import { ViewToggle } from "./ViewToggle";
 
 export function ProductsView() {
@@ -73,6 +75,11 @@ export function ProductsView() {
 
   return (
     <section className="flex flex-col gap-4">
+      <div className="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 md:grid-cols-[1fr_auto]">
+        <SearchInput />
+        <FilterControls idPrefix="toolbar" className="grid grid-cols-2 gap-3 md:w-[26rem]" />
+      </div>
+
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-zinc-500">
           {currentData ? `${currentData.total} products` : "Loading products…"}
