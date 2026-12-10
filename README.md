@@ -7,6 +7,22 @@ Inventory portal built on the [DummyJSON](https://dummyjson.com/docs/products) p
 
 **Stack:** Next.js 16 (App Router), React 19, TypeScript (strict, no `any`), Redux Toolkit + RTK Query, React Hook Form + Yup, Tailwind CSS (no UI library), Vitest + React Testing Library + MSW.
 
+## Screenshots
+
+| Products (filters from the URL)                                | Card view                                                 |
+| -------------------------------------------------------------- | --------------------------------------------------------- |
+| ![Products table](docs/screenshots/products-table.png)         | ![Card view](docs/screenshots/products-cards.png)         |
+| **Failed delete: rollback + Retry**                            | **Quick edit**                                            |
+| ![Delete rollback toast](docs/screenshots/delete-rollback.png) | ![Quick edit modal](docs/screenshots/quick-edit.png)      |
+| **Wizard: SKU format and duplicate check**                     | **Wizard: fragile item rules**                            |
+| ![SKU errors](docs/screenshots/wizard-sku-errors.png)          | ![Fragile fields](docs/screenshots/wizard-fragile.png)    |
+| **Wizard: review**                                             | **Resume saved draft**                                    |
+| ![Review step](docs/screenshots/wizard-review.png)             | ![Draft prompt](docs/screenshots/wizard-draft-prompt.png) |
+
+<img src="docs/screenshots/mobile-filters.png" alt="Mobile filter drawer" width="260" />
+
+_Mobile filter drawer_
+
 ## Features
 
 **`/products`**
