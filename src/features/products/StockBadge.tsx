@@ -17,7 +17,7 @@ export function StockBadge({ stock }: { stock: number }) {
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${styles[status]}`}
+      className={`inline-flex w-fit items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${styles[status]}`}
     >
       {labels[status]} · {stock}
     </span>
