@@ -1,9 +1,14 @@
 import Image from "next/image";
 import { formatPrice, getDiscountedPrice } from "@/lib/format";
 import { type ProductSummary } from "@/types/product";
+import { ProductActions, type ProductActionHandlers } from "./ProductActions";
 import { StockBadge } from "./StockBadge";
 
-export function ProductTable({ products }: { products: ProductSummary[] }) {
+interface ProductTableProps extends ProductActionHandlers {
+  products: ProductSummary[];
+}
+
+export function ProductTable({ products, onDelete }: ProductTableProps) {
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
       <table className="w-full min-w-[720px] text-left text-sm">
@@ -14,6 +19,9 @@ export function ProductTable({ products }: { products: ProductSummary[] }) {
             <th className="px-4 py-3 text-right font-medium">Price</th>
             <th className="px-4 py-3 font-medium">Stock</th>
             <th className="px-4 py-3 text-right font-medium">Rating</th>
+            <th className="px-4 py-3">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
@@ -50,6 +58,9 @@ export function ProductTable({ products }: { products: ProductSummary[] }) {
               </td>
               <td className="px-4 py-3 text-right text-zinc-600 tabular-nums">
                 {product.rating.toFixed(1)}
+              </td>
+              <td className="px-4 py-3">
+                <ProductActions product={product} onDelete={onDelete} />
               </td>
             </tr>
           ))}

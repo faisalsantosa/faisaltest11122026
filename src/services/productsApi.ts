@@ -1,6 +1,12 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
+import { toastAdded } from "@/store/slices/toastSlice";
 import { buildProductsRequest, filterAndPaginate, type ProductFilters } from "@/lib/productQuery";
-import { type Category, type Product, type ProductsResponse } from "@/types/product";
+import {
+  type Category,
+  type DeleteProductArgs,
+  type Product,
+  type ProductsResponse,
+} from "@/types/product";
 import { baseQueryWithSimulatedFailure } from "./baseQuery";
 
 export const productsApi = createApi({
@@ -37,7 +43,51 @@ export const productsApi = createApi({
       query: (id) => `/products/${id}`,
       providesTags: (_result, _error, id) => [{ type: "Product", id }],
     }),
+
+    deleteProduct: builder.mutation<Product, DeleteProductArgs>({
+      query: ({ id }) => ({ url: `/products/${id}`, method: "DELETE" }),
+      async onQueryStarted({ id, title }, { dispatch, getState, queryFulfilled }) {
+        // Remove the product from every cached list right away
+        const patches = productsApi.util
+          .selectInvalidatedBy(getState(), [{ type: "Product", id }])
+          .filter((entry) => entry.endpointName === "getProducts")
+          .map((entry) =>
+            dispatch(
+              productsApi.util.updateQueryData(
+                "getProducts",
+                entry.originalArgs as ProductFilters,
+                (draft) => {
+                  const before = draft.products.length;
+                  draft.products = draft.products.filter((product) => product.id !== id);
+                  if (draft.products.length < before) draft.total -= 1;
+                },
+              ),
+            ),
+          );
+
+        try {
+          await queryFulfilled;
+          dispatch(toastAdded({ type: "success", message: `"${title}" was deleted.` }));
+        } catch {
+          // Request failed: put the product back
+          patches.forEach((patch) => patch.undo());
+          dispatch(
+            toastAdded({
+              type: "error",
+              message: `Could not delete "${title}". The change was rolled back.`,
+              retry: { endpoint: "deleteProduct", args: { id, title } },
+            }),
+          );
+        }
+      },
+      // DummyJSON doesn't really delete, so no refetch here (it would bring the item back)
+    }),
   }),
 });
 
-export const { useGetProductsQuery, useGetCategoriesQuery, useGetProductByIdQuery } = productsApi;
+export const {
+  useGetProductsQuery,
+  useGetCategoriesQuery,
+  useGetProductByIdQuery,
+  useDeleteProductMutation,
+} = productsApi;

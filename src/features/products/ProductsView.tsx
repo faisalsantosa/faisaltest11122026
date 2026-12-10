@@ -12,6 +12,8 @@ import {
   selectFiltersHydrated,
 } from "@/store/slices/productsFilterSlice";
 import { selectViewMode } from "@/store/slices/uiSlice";
+import { type ProductSummary } from "@/types/product";
+import { DeleteProductDialog } from "./DeleteProductDialog";
 import { EmptyState } from "./EmptyState";
 import { FilterControls } from "./FilterControls";
 import { FilterDrawer } from "./FilterDrawer";
@@ -30,6 +32,8 @@ export function ProductsView() {
   const viewMode = useAppSelector(selectViewMode);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const [productToDelete, setProductToDelete] = useState<ProductSummary | null>(null);
+  const closeDeleteDialog = useCallback(() => setProductToDelete(null), []);
   const activeFilterCount = (filters.category ? 1 : 0) + (filters.sort !== "default" ? 1 : 0);
 
   // currentData is only set for the current filters, so the skeleton shows
@@ -71,9 +75,9 @@ export function ProductsView() {
       );
     }
     return viewMode === "table" ? (
-      <ProductTable products={currentData.products} />
+      <ProductTable products={currentData.products} onDelete={setProductToDelete} />
     ) : (
-      <ProductGrid products={currentData.products} />
+      <ProductGrid products={currentData.products} onDelete={setProductToDelete} />
     );
   }
 
@@ -108,6 +112,7 @@ export function ProductsView() {
       </div>
 
       <FilterDrawer open={drawerOpen} onClose={closeDrawer} />
+      <DeleteProductDialog product={productToDelete} onClose={closeDeleteDialog} />
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-zinc-500">

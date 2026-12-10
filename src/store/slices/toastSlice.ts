@@ -1,4 +1,5 @@
 import { createSlice, nanoid, type PayloadAction } from "@reduxjs/toolkit";
+import { type RetryRequest } from "@/services/retry";
 
 export type ToastType = "success" | "error" | "info";
 
@@ -6,6 +7,7 @@ export interface Toast {
   id: string;
   type: ToastType;
   message: string;
+  retry?: RetryRequest;
 }
 
 export interface ToastState {

@@ -1,9 +1,14 @@
 import Image from "next/image";
 import { formatPrice, getDiscountedPrice } from "@/lib/format";
 import { type ProductSummary } from "@/types/product";
+import { ProductActions, type ProductActionHandlers } from "./ProductActions";
 import { StockBadge } from "./StockBadge";
 
-export function ProductGrid({ products }: { products: ProductSummary[] }) {
+interface ProductGridProps extends ProductActionHandlers {
+  products: ProductSummary[];
+}
+
+export function ProductGrid({ products, onDelete }: ProductGridProps) {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {products.map((product) => (
@@ -41,7 +46,10 @@ export function ProductGrid({ products }: { products: ProductSummary[] }) {
               </div>
               <p className="text-sm text-zinc-600">★ {product.rating.toFixed(1)}</p>
             </div>
-            <StockBadge stock={product.stock} />
+            <div className="flex items-center justify-between gap-2">
+              <StockBadge stock={product.stock} />
+              <ProductActions product={product} onDelete={onDelete} />
+            </div>
           </div>
         </li>
       ))}

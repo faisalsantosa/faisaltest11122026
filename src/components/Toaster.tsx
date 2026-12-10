@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { retryRequest } from "@/services/retry";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectToasts, toastDismissed, type Toast } from "@/store/slices/toastSlice";
 
@@ -26,6 +27,18 @@ function ToastItem({ toast }: { toast: Toast }) {
       className={`pointer-events-auto flex w-full items-start gap-3 rounded-lg border p-3 text-sm shadow-lg ${styles[toast.type]}`}
     >
       <p className="flex-1 py-0.5">{toast.message}</p>
+      {toast.retry && (
+        <button
+          type="button"
+          onClick={() => {
+            if (toast.retry) dispatch(retryRequest(toast.retry));
+            dispatch(toastDismissed(toast.id));
+          }}
+          className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+        >
+          Retry
+        </button>
+      )}
       <button
         type="button"
         aria-label="Dismiss notification"

@@ -70,3 +70,8 @@ export interface Category {
 export type ProductUpdate = Partial<
   Pick<Product, "title" | "price" | "stock" | "discountPercentage" | "brand" | "description">
 >;
+
+export interface DeleteProductArgs {
+  id: number;
+  title: string;
+}
