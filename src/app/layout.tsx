@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Header } from "@/components/Header";
+import { Toaster } from "@/components/Toaster";
 import { StoreProvider } from "@/store/StoreProvider";
 import "./globals.css";
 
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <StoreProvider>
           <Header />
           {children}
+          <Toaster />
         </StoreProvider>
       </body>
     </html>
