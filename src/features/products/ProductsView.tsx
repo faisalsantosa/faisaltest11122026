@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
-import { getTotalPages } from "@/lib/productQuery";
+import { filtersToQueryString, getTotalPages } from "@/lib/productQuery";
 import { useGetProductsQuery } from "@/services/productsApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/store/slices/productsFilterSlice";
 import { selectViewMode } from "@/store/slices/uiSlice";
 import { EmptyState } from "./EmptyState";
+import { Pagination } from "./Pagination";
 import { ProductGrid } from "./ProductGrid";
 import { ProductsSkeleton } from "./ProductsSkeleton";
 import { ProductTable } from "./ProductTable";
@@ -28,6 +30,15 @@ export function ProductsView() {
   // while a new (uncached) page or search is loading
   const { currentData, isError, refetch } = useGetProductsQuery(filters, { skip: !hydrated });
   const totalPages = currentData ? getTotalPages(currentData.total) : 1;
+
+  // e.g. /products?page=99 -> last page. Replace the URL (not push) so the back
+  // button doesn't return to the invalid page; the URL sync updates Redux.
+  useEffect(() => {
+    if (currentData && filters.page > totalPages) {
+      const query = filtersToQueryString({ ...filters, page: totalPages });
+      window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+    }
+  }, [currentData, filters, totalPages]);
 
   function renderContent() {
     if (isError) {
@@ -71,27 +82,14 @@ export function ProductsView() {
 
       {renderContent()}
 
-      <div className="flex items-center gap-3 text-sm">
-        <button
-          type="button"
-          className="rounded border px-3 py-1 disabled:opacity-40"
-          disabled={filters.page <= 1}
-          onClick={() => dispatch(pageChanged(filters.page - 1))}
-        >
-          Previous
-        </button>
-        <span>
-          Page {filters.page} of {totalPages}
-        </span>
-        <button
-          type="button"
-          className="rounded border px-3 py-1 disabled:opacity-40"
-          disabled={filters.page >= totalPages}
-          onClick={() => dispatch(pageChanged(filters.page + 1))}
-        >
-          Next
-        </button>
-      </div>
+      {currentData && currentData.total > 0 && (
+        <Pagination
+          page={filters.page}
+          totalPages={totalPages}
+          totalItems={currentData.total}
+          onPageChange={(page) => dispatch(pageChanged(page))}
+        />
+      )}
     </section>
   );
 }
