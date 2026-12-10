@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
 import { filtersToQueryString, getTotalPages } from "@/lib/productQuery";
 import { useGetProductsQuery } from "@/services/productsApi";
@@ -14,6 +14,7 @@ import {
 import { selectViewMode } from "@/store/slices/uiSlice";
 import { EmptyState } from "./EmptyState";
 import { FilterControls } from "./FilterControls";
+import { FilterDrawer } from "./FilterDrawer";
 import { Pagination } from "./Pagination";
 import { ProductGrid } from "./ProductGrid";
 import { ProductsSkeleton } from "./ProductsSkeleton";
@@ -27,6 +28,9 @@ export function ProductsView() {
   const filters = useAppSelector(selectFilters);
   const hydrated = useAppSelector(selectFiltersHydrated);
   const viewMode = useAppSelector(selectViewMode);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const activeFilterCount = (filters.category ? 1 : 0) + (filters.sort !== "default" ? 1 : 0);
 
   // currentData is only set for the current filters, so the skeleton shows
   // while a new (uncached) page or search is loading
@@ -75,10 +79,35 @@ export function ProductsView() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 md:grid-cols-[1fr_auto]">
-        <SearchInput />
-        <FilterControls idPrefix="toolbar" className="grid grid-cols-2 gap-3 md:w-[26rem]" />
+      <div className="flex items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4">
+        <div className="flex-1">
+          <SearchInput />
+        </div>
+        <FilterControls idPrefix="toolbar" className="hidden w-[26rem] grid-cols-2 gap-3 md:grid" />
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="flex items-center gap-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium md:hidden"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="size-4"
+          >
+            <path d="M3 5h14M6 10h8M8.5 15h3" strokeLinecap="round" />
+          </svg>
+          Filters
+          {activeFilterCount > 0 && (
+            <span className="rounded-full bg-zinc-900 px-1.5 text-xs text-white">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
       </div>
+
+      <FilterDrawer open={drawerOpen} onClose={closeDrawer} />
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-zinc-500">
