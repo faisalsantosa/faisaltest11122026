@@ -2,12 +2,24 @@
 
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type FieldErrors, FormProvider, useForm } from "react-hook-form";
 import { useAddProductMutation } from "@/services/productsApi";
-import { useAppDispatch } from "@/store/hooks";
+import { loadDraft } from "@/lib/draftStorage";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { toastAdded } from "@/store/slices/toastSlice";
+import {
+  draftCleared,
+  draftDiscarded,
+  draftLoaded,
+  draftResumed,
+  draftSaved,
+  selectDraft,
+  selectDraftStatus,
+  wizardClosed,
+} from "@/store/slices/wizardDraftSlice";
 import { buildProductPayload } from "./buildProductPayload";
+import { DraftPrompt } from "./DraftPrompt";
 import { productWizardSchema, type ProductWizardValues } from "./schemas";
 import { Stepper } from "./Stepper";
 import { BasicInfoStep } from "./steps/BasicInfoStep";
@@ -15,6 +27,8 @@ import { PricingStep } from "./steps/PricingStep";
 import { ReviewStep } from "./steps/ReviewStep";
 import { ShippingStep } from "./steps/ShippingStep";
 import { EMPTY_WIZARD_VALUES, REVIEW_STEP, STEP_FIELDS, WIZARD_STEPS } from "./wizardConfig";
+
+const DRAFT_SAVE_DELAY_MS = 500;
 
 export function ProductWizard() {
   const router = useRouter();
@@ -27,9 +41,61 @@ export function ProductWizard() {
     defaultValues: EMPTY_WIZARD_VALUES,
     mode: "onTouched",
   });
+  const draft = useAppSelector(selectDraft);
+  const draftStatus = useAppSelector(selectDraftStatus);
+  const { getValues, reset, subscribe } = methods;
+
+  // read the saved draft after mount (localStorage is not available on the server)
+  useEffect(() => {
+    dispatch(draftLoaded(loadDraft()));
+    return () => {
+      dispatch(wizardClosed());
+    };
+  }, [dispatch]);
+
+  // autosave while editing, debounced so we don't write on every key press
+  useEffect(() => {
+    if (draftStatus !== "editing") return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = subscribe({
+      formState: { values: true, isDirty: true },
+      callback: ({ values, isDirty }) => {
+        clearTimeout(timer);
+        // reset() also lands here, only save real edits
+        if (!isDirty) return;
+        timer = setTimeout(() => dispatch(draftSaved(values, step)), DRAFT_SAVE_DELAY_MS);
+      },
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, [draftStatus, step, subscribe, dispatch]);
+
+  function resumeDraft() {
+    if (!draft) return;
+    reset({ ...EMPTY_WIZARD_VALUES, ...structuredClone(draft.values) });
+    setStep(draft.step);
+    dispatch(draftResumed());
+  }
+
+  // Next keeps hidden routes mounted (cacheComponents), so the old form state
+  // can still be here when coming back. Reset it explicitly.
+  function startOver() {
+    reset(EMPTY_WIZARD_VALUES);
+    setStep(1);
+    setSubmitError(null);
+  }
+
+  function discardDraft() {
+    startOver();
+    dispatch(draftDiscarded());
+  }
 
   function goToStep(next: number) {
     setStep(next);
+    dispatch(draftSaved(getValues(), next));
     window.scrollTo({ top: 0 });
   }
 
@@ -42,12 +108,14 @@ export function ProductWizard() {
     setSubmitError(null);
     try {
       const created = await addProduct(buildProductPayload(values)).unwrap();
+      dispatch(draftCleared());
       dispatch(
         toastAdded({
           type: "success",
           message: `"${created.title}" was created (ID ${created.id}).`,
         }),
       );
+      startOver();
       router.push("/products");
     } catch {
       setSubmitError("Could not create the product. Please try again.");
@@ -60,6 +128,12 @@ export function ProductWizard() {
       STEP_FIELDS[s].some((field) => field.split(".")[0] in errors),
     );
     if (errorStep) goToStep(errorStep);
+  }
+
+  if (draftStatus === "loading") return null;
+
+  if (draftStatus === "prompt" && draft) {
+    return <DraftPrompt draft={draft} onResume={resumeDraft} onDiscard={discardDraft} />;
   }
 
   return (
