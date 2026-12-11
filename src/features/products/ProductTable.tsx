@@ -36,8 +36,11 @@ export function ProductTable({ products, onEdit, onDelete }: ProductTableProps) 
                     height={40}
                     className="size-10 rounded-md bg-zinc-100 object-cover"
                   />
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-zinc-900">{product.title}</p>
+                  {/* max width so a long title is cut off instead of widening the table */}
+                  <div className="max-w-72 min-w-0">
+                    <p className="truncate font-medium text-zinc-900" title={product.title}>
+                      {product.title}
+                    </p>
                     <p className="truncate text-xs text-zinc-500">{product.brand ?? "No brand"}</p>
                   </div>
                 </div>
