@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
 import { filtersToQueryString } from "@/lib/productQuery";
 import { useGetProductsQuery } from "@/services/productsApi";
@@ -34,6 +34,8 @@ export function ProductsView() {
   const filters = useAppSelector(selectFilters);
   const hydrated = useAppSelector(selectFiltersHydrated);
   const viewMode = useAppSelector(selectViewMode);
+  // keyboard focus goes here when its button disappears (deleted row, new page)
+  const listRef = useRef<HTMLDivElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const [productToDelete, setProductToDelete] = useState<ProductSummary | null>(null);
@@ -156,7 +158,11 @@ export function ProductsView() {
       </div>
 
       <FilterDrawer open={drawerOpen} onClose={closeDrawer} />
-      <DeleteProductDialog product={productToDelete} onClose={closeDeleteDialog} />
+      <DeleteProductDialog
+        product={productToDelete}
+        onClose={closeDeleteDialog}
+        fallbackFocusRef={listRef}
+      />
       {/* Own boundary: while the modal code loads, only the modal waits (the list stays visible) */}
       <Suspense fallback={null}>
         {productToEdit && <QuickEditModal product={productToEdit} onClose={closeEditModal} />}
@@ -169,13 +175,18 @@ export function ProductsView() {
         <ViewToggle />
       </div>
 
-      {renderContent()}
+      <div ref={listRef} role="region" aria-label="Products" tabIndex={-1} className="outline-none">
+        {renderContent()}
+      </div>
 
       {currentData && currentData.total > 0 && (
         <Pagination
           page={filters.page}
           totalPages={totalPages}
-          onPageChange={(page) => dispatch(pageChanged(page))}
+          onPageChange={(page) => {
+            dispatch(pageChanged(page));
+            listRef.current?.focus({ preventScroll: true });
+          }}
         />
       )}
     </section>

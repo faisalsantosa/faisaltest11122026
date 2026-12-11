@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 const FOCUSABLE =
   "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
@@ -10,9 +10,11 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  // used when the opener is gone, e.g. the row of a deleted product
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({ open, title, onClose, children, fallbackFocusRef }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -28,6 +30,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
     if (!open) return;
 
     const panel = panelRef.current;
+    const fallback = fallbackFocusRef?.current;
     const focusable = () => Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
 
     focusable()[0]?.focus();
@@ -59,9 +62,11 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", handleKeyDown);
       // back to the button that opened the dialog
-      openerRef.current?.focus();
+      const opener = openerRef.current;
+      if (opener?.isConnected) opener.focus();
+      else fallback?.focus();
     };
-  }, [open, onClose]);
+  }, [open, onClose, fallbackFocusRef]);
 
   if (!open) return null;
 

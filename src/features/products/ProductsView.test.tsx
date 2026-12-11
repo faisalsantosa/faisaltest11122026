@@ -15,24 +15,28 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
+// 13 products on the server, 10 per page
+function serveThirteenProducts() {
+  const allProducts = [
+    ...mockSummaries,
+    ...Array.from({ length: 10 }, (_, index) => ({
+      ...mockSummaries[0],
+      id: index + 4,
+      title: `Product ${index + 4}`,
+    })),
+  ];
+  server.use(
+    http.get(api("/products"), ({ request }) => {
+      const all = new URL(request.url).searchParams.get("limit") === "0";
+      const products = all ? allProducts : allProducts.slice(0, 10);
+      return HttpResponse.json({ products, total: 13, skip: 0, limit: 10 });
+    }),
+  );
+}
+
 describe("ProductsView", () => {
   it("fills the page again after its products were deleted", async () => {
-    // 13 products on the server, 10 per page
-    const allProducts = [
-      ...mockSummaries,
-      ...Array.from({ length: 10 }, (_, index) => ({
-        ...mockSummaries[0],
-        id: index + 4,
-        title: `Product ${index + 4}`,
-      })),
-    ];
-    server.use(
-      http.get(api("/products"), ({ request }) => {
-        const all = new URL(request.url).searchParams.get("limit") === "0";
-        const products = all ? allProducts : allProducts.slice(0, 10);
-        return HttpResponse.json({ products, total: 13, skip: 0, limit: 10 });
-      }),
-    );
+    serveThirteenProducts();
     const { store } = renderWithStore(<ProductsView />);
     await screen.findByText("iPhone 15");
     expect(screen.queryByText("Product 13")).not.toBeInTheDocument();
@@ -73,5 +77,18 @@ describe("ProductsView", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Quick edit" })).not.toBeInTheDocument(),
     );
+  });
+
+  it("keeps the keyboard focus in the list after a delete or a page change", async () => {
+    serveThirteenProducts();
+    const user = userEvent.setup();
+    renderWithStore(<ProductsView />);
+
+    await user.click(await screen.findByRole("button", { name: "Delete iPhone 15" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("region", { name: "Products" })).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("region", { name: "Products" })).toHaveFocus();
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { type RefObject } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useDeleteProductMutation } from "@/services/productsApi";
 import { type ProductSummary } from "@/types/product";
@@ -7,9 +8,14 @@ import { type ProductSummary } from "@/types/product";
 interface DeleteProductDialogProps {
   product: ProductSummary | null;
   onClose: () => void;
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
-export function DeleteProductDialog({ product, onClose }: DeleteProductDialogProps) {
+export function DeleteProductDialog({
+  product,
+  onClose,
+  fallbackFocusRef,
+}: DeleteProductDialogProps) {
   const [deleteProduct] = useDeleteProductMutation();
 
   function handleDelete() {
@@ -20,7 +26,12 @@ export function DeleteProductDialog({ product, onClose }: DeleteProductDialogPro
   }
 
   return (
-    <Modal open={product !== null} title="Delete product?" onClose={onClose}>
+    <Modal
+      open={product !== null}
+      title="Delete product?"
+      onClose={onClose}
+      fallbackFocusRef={fallbackFocusRef}
+    >
       <p className="text-sm text-zinc-600">
         <span className="font-medium text-zinc-900">{product?.title}</span> will be removed from the
         inventory.
