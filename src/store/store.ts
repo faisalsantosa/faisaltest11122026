@@ -1,6 +1,7 @@
 import { combineSlices, configureStore, type Middleware } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import { clearDraft, saveDraft } from "@/lib/draftStorage";
+import { loadLocalChanges, saveLocalChanges } from "@/lib/localChangesStorage";
 import { productsApi } from "@/services/productsApi";
 import { localChangesSlice } from "./slices/localChangesSlice";
 import { productsFilterSlice } from "./slices/productsFilterSlice";
@@ -35,15 +36,41 @@ const draftPersistence: Middleware = () => (next) => (action) => {
   return result;
 };
 
+// keeps the local changes in localStorage, so a refresh doesn't lose them
+const localChangesPersistence: Middleware<object, RootState> = (api) => (next) => (action) => {
+  const result = next(action);
+  if (isLocalChangesAction(action)) {
+    saveLocalChanges(api.getState().localChanges);
+  }
+  return result;
+};
+
+function isLocalChangesAction(action: unknown) {
+  return (
+    typeof action === "object" &&
+    action !== null &&
+    "type" in action &&
+    String(action.type).startsWith(`${localChangesSlice.name}/`)
+  );
+}
+
 export function makeStore(preloadedState?: Partial<RootState>) {
   const store = configureStore({
     reducer: rootReducer,
     preloadedState,
     middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().prepend(draftPersistence).concat(productsApi.middleware),
+      getDefaultMiddleware()
+        .prepend(draftPersistence, localChangesPersistence)
+        .concat(productsApi.middleware),
   });
   setupListeners(store.dispatch);
   return store;
+}
+
+// The app store: starts with the local changes saved before the refresh
+export function createStoreWithSavedChanges() {
+  const localChanges = loadLocalChanges();
+  return makeStore(localChanges ? { localChanges } : undefined);
 }
 
 export type AppStore = ReturnType<typeof makeStore>;

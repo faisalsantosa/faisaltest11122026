@@ -2,9 +2,9 @@
 
 import { type ReactNode, useState } from "react";
 import { Provider } from "react-redux";
-import { makeStore } from "./store";
+import { createStoreWithSavedChanges } from "./store";
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(makeStore);
+  const [store] = useState(createStoreWithSavedChanges);
   return <Provider store={store}>{children}</Provider>;
 }
