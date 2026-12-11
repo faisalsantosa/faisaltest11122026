@@ -193,9 +193,10 @@ describe("rollback with several requests at the same time", () => {
       ),
     );
 
+    // 2 is removed first, then 1 (before it), so 2's old index is no longer right
     await Promise.all([
-      store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id: 1, title: "iPhone 15" })),
       store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id: 2, title: "MacBook Pro" })),
+      store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id: 1, title: "iPhone 15" })),
     ]);
 
     expect(cachedList(store)?.products.map((product) => product.id)).toEqual([2, 3]);
