@@ -1,10 +1,18 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
-import { applyLocalChanges, isLocalProductId } from "@/lib/localChanges";
+import {
+  buildLocalList,
+  type CatalogProduct,
+  hasLocalChanges,
+  isLocalProductId,
+  restoreFields,
+} from "@/lib/localChanges";
 import {
   type LocalChangesState,
   productCreated,
   productDeleted,
+  productDeleteFailed,
   productUpdated,
+  productUpdateFailed,
 } from "@/store/slices/localChangesSlice";
 import { retryToastsRemoved, toastAdded } from "@/store/slices/toastSlice";
 import {
@@ -15,6 +23,7 @@ import {
   type ProductFilters,
 } from "@/lib/productQuery";
 import {
+  PRODUCT_LIST_FIELDS,
   type Category,
   type DeleteProductArgs,
   type NewProductPayload,
@@ -33,13 +42,9 @@ function pickFields(product: Partial<Product>, changes: ProductUpdate): ProductU
   ) as ProductUpdate;
 }
 
-// Put back the old values, but only where our change is still there.
-// A newer edit of the same product may have changed the field since.
-function restoreFields(product: Partial<Product>, changes: ProductUpdate, previous: ProductUpdate) {
-  (Object.keys(changes) as (keyof ProductUpdate)[]).forEach((key) => {
-    if (product[key] === changes[key]) Object.assign(product, { [key]: previous[key] });
-  });
-}
+// Lists loaded while a change was running don't have it yet, and a change can
+// move a product to another page, so the lists are loaded again afterwards
+const reloadLists = () => productsApi.util.invalidateTags([{ type: "ProductList", id: "LIST" }]);
 
 export const productsApi = createApi({
   reducerPath: "productsApi",
@@ -49,17 +54,33 @@ export const productsApi = createApi({
   endpoints: (builder) => ({
     getProducts: builder.query<ProductList, ProductFilters>({
       async queryFn(filters, api, _extraOptions, baseQuery) {
-        const request = buildProductsRequest(filters);
-        const result = await baseQuery({ url: request.url, params: request.params });
-        if (result.error) return { error: result.error };
+        const getChanges = () =>
+          (api.getState() as { localChanges: LocalChangesState }).localChanges;
 
-        let data = result.data as ProductsResponse;
-        if (request.filterCategoryLocally) {
-          data = filterAndPaginate(data.products, filters.category, filters.page);
+        if (!hasLocalChanges(getChanges())) {
+          const request = buildProductsRequest(filters);
+          const result = await baseQuery({ url: request.url, params: request.params });
+          if (result.error) return { error: result.error };
+
+          let data = result.data as ProductsResponse;
+          if (request.filterCategoryLocally) {
+            data = filterAndPaginate(data.products, filters.category, filters.page);
+          }
+          // a change may have started while loading
+          if (!hasLocalChanges(getChanges())) {
+            return { data: { ...data, pageCount: getTotalPages(data.total) } };
+          }
         }
-        const list = { ...data, pageCount: getTotalPages(data.total) };
-        const { localChanges } = api.getState() as { localChanges: LocalChangesState };
-        return { data: applyLocalChanges(list, filters, localChanges) };
+
+        // DummyJSON doesn't store our changes: load all products and do the
+        // search, sort and paging here with the changes applied
+        const result = await baseQuery({
+          url: "/products",
+          params: { limit: "0", select: `${PRODUCT_LIST_FIELDS},description` },
+        });
+        if (result.error) return { error: result.error };
+        const { products } = result.data as { products: CatalogProduct[] };
+        return { data: buildLocalList(products, filters, getChanges()) };
       },
       providesTags: (result) => [
         { type: "ProductList", id: "LIST" },
@@ -100,8 +121,7 @@ export const productsApi = createApi({
             thumbnail: "",
           }),
         );
-        // reload the cached lists so the new product shows up
-        dispatch(productsApi.util.invalidateTags([{ type: "ProductList", id: "LIST" }]));
+        dispatch(reloadLists());
       },
     }),
 
@@ -115,6 +135,7 @@ export const productsApi = createApi({
       async onQueryStarted({ id, title }, { dispatch, getState, queryFulfilled }) {
         dispatch(retryToastsRemoved({ id }));
         const state = getState();
+        dispatch(productDeleted(id));
         const cachedFilters = productsApi.util.selectCachedArgsForQuery(state, "getProducts");
         const listsWithProduct = cachedFilters.filter((filters) =>
           productsApi.endpoints.getProducts
@@ -148,12 +169,9 @@ export const productsApi = createApi({
 
         try {
           await queryFulfilled;
-          const product = removed.find((list) => list.product)?.product;
-          dispatch(
-            productDeleted({ id, title, category: product?.category ?? "", brand: product?.brand }),
-          );
           dispatch(toastAdded({ type: "success", message: `"${title}" was deleted.` }));
         } catch {
+          dispatch(productDeleteFailed(id));
           // Put the product back by id. patch.undo() is not used because it restores
           // the whole list and would also undo other deletes made in the meantime.
           removed.forEach(({ filters, index, product, nextId }) =>
@@ -177,8 +195,8 @@ export const productsApi = createApi({
             }),
           );
         }
+        dispatch(reloadLists());
       },
-      // DummyJSON doesn't really delete, so no refetch here (it would bring the item back)
     }),
 
     updateProduct: builder.mutation<{ id: number }, UpdateProductArgs>({
@@ -220,14 +238,17 @@ export const productsApi = createApi({
         }
 
         updateCache((product) => Object.assign(product, changes));
+        dispatch(productUpdated({ id, changes }));
         try {
           await queryFulfilled;
-          dispatch(productUpdated({ id, changes }));
           dispatch(
             toastAdded({ type: "success", message: `"${changes.title ?? title}" was updated.` }),
           );
         } catch {
-          if (previous) updateCache((product) => restoreFields(product, changes, previous));
+          if (previous) {
+            updateCache((product) => restoreFields(product, changes, previous));
+            dispatch(productUpdateFailed({ id, changes, previous }));
+          }
           dispatch(
             toastAdded({
               type: "error",
@@ -236,6 +257,7 @@ export const productsApi = createApi({
             }),
           );
         }
+        dispatch(reloadLists());
       },
     }),
   }),

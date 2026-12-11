@@ -65,7 +65,7 @@ _What was your architectural reasoning for separating state between Redux Toolki
 | RTK Query cache | Everything from the server: product lists per filter, categories, product detail. Optimistic changes are patches on this cache |
 | React Hook Form | Values and errors of the form being edited (wizard, quick edit)                                                                |
 
-Server data is never copied into slices, and key presses don't go through Redux. The one exception is the local changes slice: DummyJSON doesn't save created, edited or deleted products, so the successful changes are kept there and applied to every list the API returns (otherwise a deleted product comes back when the sort changes). The only link between the form and Redux is the draft: a debounced snapshot of the form values is saved to the draft slice, and a small store middleware writes it to localStorage.
+Server data is never copied into slices, and key presses don't go through Redux. The one exception is the local changes slice: DummyJSON doesn't save created, edited or deleted products, so the changes are kept there. While there are any, the list is built in the browser from all products with the changes applied, so search, sort and pages stay right (otherwise a deleted product comes back when the sort changes). The only link between the form and Redux is the draft: a debounced snapshot of the form values is saved to the draft slice, and a small store middleware writes it to localStorage.
 
 ### 3. Re-render Optimization
 
@@ -90,4 +90,4 @@ In the mutation's `onQueryStarted`:
 
 I don't use `patch.undo()` for this. It restores the old list as a whole (and `undo` of an update writes to an array index), so when two requests run at the same time, rolling back one would also undo the other.
 
-There is no refetch after a successful change because DummyJSON doesn't save it. Instead the change is stored in the local changes slice and applied to lists loaded later.
+A delete or edit is also added to the local changes slice when it starts and taken out again if it fails, so a list that loads in the meantime has it too. When the request is done the lists are loaded again, so the product moves to its new place in the sort or search.

@@ -13,15 +13,26 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("ProductsView", () => {
-  it("keeps the next page reachable after every product on this page was deleted", async () => {
-    // 13 products on the server: page 1 is loaded, page 2 has the rest
+  it("fills the page again after its products were deleted", async () => {
+    // 13 products on the server, 10 per page
+    const allProducts = [
+      ...mockSummaries,
+      ...Array.from({ length: 10 }, (_, index) => ({
+        ...mockSummaries[0],
+        id: index + 4,
+        title: `Product ${index + 4}`,
+      })),
+    ];
     server.use(
-      http.get(api("/products"), () =>
-        HttpResponse.json({ products: mockSummaries, total: 13, skip: 0, limit: 10 }),
-      ),
+      http.get(api("/products"), ({ request }) => {
+        const all = new URL(request.url).searchParams.get("limit") === "0";
+        const products = all ? allProducts : allProducts.slice(0, 10);
+        return HttpResponse.json({ products, total: 13, skip: 0, limit: 10 });
+      }),
     );
     const { store } = renderWithStore(<ProductsView />);
     await screen.findByText("iPhone 15");
+    expect(screen.queryByText("Product 13")).not.toBeInTheDocument();
 
     for (const product of mockSummaries) {
       await act(() =>
@@ -31,9 +42,9 @@ describe("ProductsView", () => {
       );
     }
 
-    expect(screen.getByText("No products left on this page")).toBeInTheDocument();
+    expect(await screen.findByText("Product 13")).toBeInTheDocument();
+    expect(screen.queryByText("iPhone 15")).not.toBeInTheDocument();
     expect(screen.getByText("10 products")).toBeInTheDocument();
-    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    expect(screen.getByText("Page 1 of 1")).toBeInTheDocument();
   });
 });

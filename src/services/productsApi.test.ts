@@ -258,7 +258,7 @@ describe("rollback with several requests at the same time", () => {
 });
 
 describe("changes in lists loaded later", () => {
-  // DummyJSON doesn't store changes, so a newly loaded list still has them
+  // DummyJSON doesn't store changes, a newly loaded list must still have them
   const sortedByPrice = { ...DEFAULT_FILTERS, sort: "price_asc" as const };
 
   async function loadSortedList(store: ReturnType<typeof makeStore>) {
@@ -273,7 +273,7 @@ describe("changes in lists loaded later", () => {
     );
 
     const list = await loadSortedList(store);
-    expect(list?.products.map((product) => product.id)).toEqual([2, 3]);
+    expect(list?.products.map((product) => product.id)).toEqual([3, 2]);
     expect(list?.total).toBe(2);
   });
 
@@ -287,8 +287,9 @@ describe("changes in lists loaded later", () => {
       }),
     );
 
+    // sorted with the new price
     const list = await loadSortedList(store);
-    expect(list?.products[1]).toMatchObject({ id: 2, price: 5 });
+    expect(list?.products[0]).toMatchObject({ id: 2, price: 5 });
   });
 
   it("shows a created product, which is then edited and deleted without the API", async () => {
@@ -324,6 +325,46 @@ describe("changes in lists loaded later", () => {
     await store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id, title: "Pixel 9" }));
     expect(cachedList(store)?.products.map((product) => product.id)).toEqual([1, 2, 3]);
     expect(selectToasts(store.getState()).at(-1)?.type).toBe("success");
+  });
+
+  it("keeps a delete that was still running when the list loaded", async () => {
+    const store = await setupStore();
+    const request = store.dispatch(
+      productsApi.endpoints.deleteProduct.initiate({ id: 1, title: "iPhone 15" }),
+    );
+    const list = loadSortedList(store);
+    await request;
+    await list;
+
+    await waitFor(() =>
+      expect(
+        productsApi.endpoints.getProducts
+          .select(sortedByPrice)(store.getState())
+          .data?.products.map((product) => product.id),
+      ).toEqual([3, 2]),
+    );
+  });
+
+  it("keeps an edit that was still running when the list loaded", async () => {
+    const store = await setupStore();
+    const request = store.dispatch(
+      productsApi.endpoints.updateProduct.initiate({
+        id: 3,
+        title: "Galaxy S24",
+        changes: { stock: 7 },
+      }),
+    );
+    const list = loadSortedList(store);
+    await request;
+    await list;
+
+    await waitFor(() =>
+      expect(
+        productsApi.endpoints.getProducts
+          .select(sortedByPrice)(store.getState())
+          .data?.products.find((product) => product.id === 3)?.stock,
+      ).toBe(7),
+    );
   });
 
   it("rolls back to the list values, not an older fetched detail", async () => {
