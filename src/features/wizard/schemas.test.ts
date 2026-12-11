@@ -94,6 +94,8 @@ describe("price, stock and discount bounds", () => {
     [{ discountPercentage: 100 }, "discountPercentage", "Discount must be between 0 and 99"],
     [{ discountPercentage: -1 }, "discountPercentage", "Discount must be between 0 and 99"],
     [{ price: 12.345 }, "price", "Price can have at most 2 decimals"],
+    [{ price: 1_000_000.01 }, "price", "Price must be at most $1,000,000"],
+    [{ stock: 1_000_001 }, "stock", "Stock must be at most 1,000,000"],
     [{ discountPercentage: 5.555 }, "discountPercentage", "Discount can have at most 2 decimals"],
   ])("%o -> %s error", async (override, path, message) => {
     const errors = await getErrors(pricingSchema, validWizardValues(override));

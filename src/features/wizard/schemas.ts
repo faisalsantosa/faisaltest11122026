@@ -1,5 +1,13 @@
 import * as yup from "yup";
-import { emptyToUndefined, hasMaxTwoDecimals, requiredNumber } from "@/lib/validation";
+import {
+  emptyToUndefined,
+  hasMaxTwoDecimals,
+  MAX_PRICE,
+  MAX_PRICE_MESSAGE,
+  MAX_STOCK,
+  MAX_STOCK_MESSAGE,
+  requiredNumber,
+} from "@/lib/validation";
 
 export const SKU_PATTERN = /^SKU-[A-Z]{3}-[0-9]{4}$/;
 
@@ -31,16 +39,19 @@ export const variationSchema = yup.object({
     .matches(SKU_PATTERN, "Use the format SKU-ABC-1234"),
   extraPrice: requiredNumber("Extra price")
     .min(0, "Extra price cannot be negative")
+    .max(MAX_PRICE, `Extra price ${MAX_PRICE_MESSAGE}`)
     .test("decimals", "Extra price can have at most 2 decimals", hasMaxTwoDecimals),
 });
 
 export const pricingSchema = yup.object({
   price: requiredNumber("Price")
     .moreThan(0, "Price must be greater than 0")
+    .max(MAX_PRICE, `Price ${MAX_PRICE_MESSAGE}`)
     .test("decimals", "Price can have at most 2 decimals", hasMaxTwoDecimals),
   stock: requiredNumber("Stock")
     .integer("Stock must be a whole number")
-    .min(0, "Stock cannot be negative"),
+    .min(0, "Stock cannot be negative")
+    .max(MAX_STOCK, `Stock ${MAX_STOCK_MESSAGE}`),
   discountPercentage: yup
     .number()
     .transform(emptyToUndefined)

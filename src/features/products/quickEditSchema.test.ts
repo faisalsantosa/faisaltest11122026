@@ -25,6 +25,8 @@ describe("quickEditSchema", () => {
     [{ price: NaN }, "Price is required"],
     [{ price: 12.345 }, "Price can have at most 2 decimals"],
     [{ discountPercentage: 1.234 }, "Discount can have at most 2 decimals"],
+    [{ price: 1_000_000.01 }, "Price must be at most $1,000,000"],
+    [{ stock: 1_000_001 }, "Stock must be at most 1,000,000"],
   ])("%o -> %s", async (override, message) => {
     expect(await firstError({ ...valid, ...override })).toBe(message);
   });
