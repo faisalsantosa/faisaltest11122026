@@ -5,6 +5,18 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@layer base {
+  /* Tailwind v4 no longer sets this for buttons */
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
 body {
   @apply bg-zinc-50 text-zinc-900;
 }
