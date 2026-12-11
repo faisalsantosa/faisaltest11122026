@@ -32,7 +32,9 @@ export function ReviewStep({ onEdit }: ReviewStepProps) {
         <ReviewItem label="Stock" value={String(values.stock)} />
         <ReviewItem
           label="Discount"
-          value={values.discountPercentage !== undefined ? `${values.discountPercentage}%` : "None"}
+          value={
+            Number.isFinite(values.discountPercentage) ? `${values.discountPercentage}%` : "None"
+          }
         />
         <div className="sm:col-span-3">
           <dt className="text-xs text-zinc-500">Variations</dt>

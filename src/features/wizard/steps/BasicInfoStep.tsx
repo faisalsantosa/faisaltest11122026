@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormContext, useWatch } from "react-hook-form";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { useGetCategoriesQuery } from "@/services/productsApi";
 import { type ProductWizardValues } from "../schemas";
@@ -27,19 +27,26 @@ export function BasicInfoStep() {
       </FormField>
 
       <FormField label="Category" htmlFor="category" error={errors.category?.message}>
-        <select
-          id="category"
-          disabled={isLoading}
-          className={inputClass(!!errors.category)}
-          {...register("category")}
-        >
-          <option value="">{isLoading ? "Loading categories…" : "Select a category"}</option>
-          {categories.map((category) => (
-            <option key={category.slug} value={category.slug}>
-              {category.name}
-            </option>
-          ))}
-        </select>
+        {/* Controlled, so a restored value is applied once the options have loaded */}
+        <Controller
+          control={control}
+          name="category"
+          render={({ field }) => (
+            <select
+              {...field}
+              id="category"
+              disabled={isLoading}
+              className={inputClass(!!errors.category)}
+            >
+              <option value="">{isLoading ? "Loading categories…" : "Select a category"}</option>
+              {categories.map((category) => (
+                <option key={category.slug} value={category.slug}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          )}
+        />
       </FormField>
 
       <div className="sm:col-span-2">

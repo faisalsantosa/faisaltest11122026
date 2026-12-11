@@ -29,10 +29,10 @@ async function fillBasicInfo(user: UserEvent) {
   await user.click(screen.getByRole("button", { name: "Next" }));
 }
 
-async function fillPricing(user: UserEvent) {
+async function fillPricing(user: UserEvent, discount = "10") {
   await user.type(await screen.findByLabelText("Base price ($)"), "499");
   await user.type(screen.getByLabelText("Stock quantity"), "20");
-  await user.type(screen.getByLabelText("Discount (%)"), "10");
+  if (discount) await user.type(screen.getByLabelText("Discount (%)"), discount);
 
   await user.click(screen.getByRole("button", { name: "+ Add variation" }));
   await user.type(screen.getByLabelText("Variation 1 color"), "Black");
@@ -124,6 +124,18 @@ describe("ProductWizard", () => {
     expect(screen.getByLabelText("Category")).toHaveValue("smartphones");
   });
 
+  it("shows None on review when the discount is left empty", async () => {
+    const user = userEvent.setup();
+    renderWithStore(<ProductWizard />);
+
+    await fillBasicInfo(user);
+    await fillPricing(user, "");
+    await fillShipping(user);
+
+    const discount = screen.getByText("Discount").nextElementSibling;
+    expect(discount).toHaveTextContent("None");
+  });
+
   it("shows an error and stays on review when the request fails", async () => {
     server.use(http.post(api("/products/add"), () => HttpResponse.json({}, { status: 500 })));
     const user = userEvent.setup();
@@ -143,7 +155,13 @@ describe("ProductWizard", () => {
 
   it("asks to resume a saved draft and restores it", async () => {
     saveDraft({
-      values: { title: "Draft Phone", brand: "Acme", price: 299, variations: [] },
+      values: {
+        title: "Draft Phone",
+        brand: "Acme",
+        category: "smartphones",
+        price: 299,
+        variations: [],
+      },
       step: 2,
       savedAt: new Date().toISOString(),
     });
@@ -159,6 +177,9 @@ describe("ProductWizard", () => {
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByLabelText("Product title")).toHaveValue("Draft Phone");
+    // categories are still loading here, the selected one must survive that
+    await screen.findByRole("option", { name: "Smartphones" });
+    expect(screen.getByLabelText("Category")).toHaveValue("smartphones");
   });
 
   it("starts over with an empty form and removes the draft", async () => {
