@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
 import { filtersToQueryString, getTotalPages } from "@/lib/productQuery";
 import { useGetProductsQuery } from "@/services/productsApi";
@@ -127,7 +127,10 @@ export function ProductsView() {
 
       <FilterDrawer open={drawerOpen} onClose={closeDrawer} />
       <DeleteProductDialog product={productToDelete} onClose={closeDeleteDialog} />
-      {productToEdit && <QuickEditModal product={productToEdit} onClose={closeEditModal} />}
+      {/* Own boundary: while the modal code loads, only the modal waits (the list stays visible) */}
+      <Suspense fallback={null}>
+        {productToEdit && <QuickEditModal product={productToEdit} onClose={closeEditModal} />}
+      </Suspense>
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-zinc-500">
