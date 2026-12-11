@@ -17,13 +17,13 @@ interface QuickEditModalProps {
 export function QuickEditModal({ product, onClose }: QuickEditModalProps) {
   return (
     <Modal open={product !== null} title="Quick edit" onClose={onClose}>
-      {product && <QuickEditContent productId={product.id} onClose={onClose} />}
+      {product && <QuickEditContent product={product} onClose={onClose} />}
     </Modal>
   );
 }
 
-function QuickEditContent({ productId, onClose }: { productId: number; onClose: () => void }) {
-  const { data, isLoading, isError } = useGetProductByIdQuery(productId);
+function QuickEditContent({ product, onClose }: { product: ProductSummary; onClose: () => void }) {
+  const { data, isLoading, isError } = useGetProductByIdQuery(product.id);
 
   if (isLoading) {
     return (
@@ -42,7 +42,15 @@ function QuickEditContent({ productId, onClose }: { productId: number; onClose: 
     return <p className="text-sm text-red-600">Could not load this product.</p>;
   }
 
-  return <QuickEditForm product={data} onClose={onClose} />;
+  // DummyJSON doesn't store changes, so a new fetch can return old values.
+  // The list row has the latest ones (including earlier edits).
+  const { title, price, stock, discountPercentage } = product;
+  return (
+    <QuickEditForm
+      product={{ ...data, title, price, stock, discountPercentage }}
+      onClose={onClose}
+    />
+  );
 }
 
 function QuickEditForm({ product, onClose }: { product: Product; onClose: () => void }) {
