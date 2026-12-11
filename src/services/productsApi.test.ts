@@ -347,3 +347,37 @@ describe("changes in lists loaded later", () => {
     expect(cachedList(store)?.products[1].stock).toBe(43);
   });
 });
+
+describe("outdated Retry toasts", () => {
+  it("removes the Retry of a failed edit when the product is edited again", async () => {
+    const store = await setupStore();
+    server.use(http.put(api("/products/:id"), failWith500, { once: true }));
+    const edit = (stock: number) =>
+      store.dispatch(
+        productsApi.endpoints.updateProduct.initiate({
+          id: 1,
+          title: "iPhone 15",
+          changes: { stock },
+        }),
+      );
+
+    await edit(11);
+    expect(selectToasts(store.getState())[0].retry).toBeDefined();
+
+    await edit(22);
+    expect(selectToasts(store.getState()).some((toast) => toast.retry)).toBe(false);
+    expect(cachedList(store)?.products[0].stock).toBe(22);
+  });
+
+  it("removes the Retry of a failed delete when the product is deleted again", async () => {
+    const store = await setupStore();
+    server.use(http.delete(api("/products/:id"), failWith500, { once: true }));
+    const remove = () =>
+      store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id: 1, title: "iPhone 15" }));
+
+    await remove();
+    await remove();
+
+    expect(selectToasts(store.getState()).map((toast) => toast.type)).toEqual(["success"]);
+  });
+});

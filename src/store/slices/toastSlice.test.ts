@@ -1,4 +1,9 @@
-import reducer, { initialToastState, toastAdded, toastDismissed } from "./toastSlice";
+import reducer, {
+  initialToastState,
+  retryToastsRemoved,
+  toastAdded,
+  toastDismissed,
+} from "./toastSlice";
 import uiReducer, { initialUiState, selectViewMode, viewModeChanged, uiSlice } from "./uiSlice";
 
 describe("toastSlice", () => {
@@ -27,6 +32,26 @@ describe("toastSlice", () => {
       "Toast 5",
       "Toast 6",
     ]);
+  });
+
+  it("removes Retry toasts that a newer change of the product makes outdated", () => {
+    const deleteRetry = { endpoint: "deleteProduct" as const, args: { id: 1, title: "Phone" } };
+    const updateRetry = {
+      endpoint: "updateProduct" as const,
+      args: { id: 1, title: "Phone", changes: { stock: 1 } },
+    };
+    let state = reducer(
+      initialToastState,
+      toastAdded({ type: "error", message: "a", retry: deleteRetry }),
+    );
+    state = reducer(state, toastAdded({ type: "error", message: "b", retry: updateRetry }));
+    state = reducer(state, toastAdded({ type: "success", message: "c" }));
+
+    const afterEdit = reducer(state, retryToastsRemoved({ id: 1, endpoint: "updateProduct" }));
+    expect(afterEdit.toasts.map((toast) => toast.message)).toEqual(["a", "c"]);
+
+    const afterDelete = reducer(state, retryToastsRemoved({ id: 1 }));
+    expect(afterDelete.toasts.map((toast) => toast.message)).toEqual(["c"]);
   });
 
   it("dismisses a toast by id", () => {

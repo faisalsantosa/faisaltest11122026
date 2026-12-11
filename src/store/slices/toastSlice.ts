@@ -33,6 +33,17 @@ export const toastSlice = createSlice({
         return { payload: { ...toast, id: nanoid() } };
       },
     },
+    // A newer change of the product makes an older Retry outdated (it would undo
+    // the newer change). Without endpoint, all Retry toasts of the product go.
+    retryToastsRemoved(
+      state,
+      action: PayloadAction<{ id: number; endpoint?: RetryRequest["endpoint"] }>,
+    ) {
+      const { id, endpoint } = action.payload;
+      state.toasts = state.toasts.filter(
+        ({ retry }) => !retry || retry.args.id !== id || (endpoint && retry.endpoint !== endpoint),
+      );
+    },
     toastDismissed(state, action: PayloadAction<string>) {
       state.toasts = state.toasts.filter((toast) => toast.id !== action.payload);
     },
@@ -42,7 +53,7 @@ export const toastSlice = createSlice({
   },
 });
 
-export const { toastAdded, toastDismissed } = toastSlice.actions;
+export const { toastAdded, retryToastsRemoved, toastDismissed } = toastSlice.actions;
 export const { selectToasts } = toastSlice.selectors;
 
 export default toastSlice.reducer;

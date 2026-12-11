@@ -6,7 +6,7 @@ import {
   productDeleted,
   productUpdated,
 } from "@/store/slices/localChangesSlice";
-import { toastAdded } from "@/store/slices/toastSlice";
+import { retryToastsRemoved, toastAdded } from "@/store/slices/toastSlice";
 import {
   buildProductsRequest,
   filterAndPaginate,
@@ -113,6 +113,7 @@ export const productsApi = createApi({
         return result.error ? { error: result.error } : { data: { id } };
       },
       async onQueryStarted({ id, title }, { dispatch, getState, queryFulfilled }) {
+        dispatch(retryToastsRemoved({ id }));
         const state = getState();
         const cachedFilters = productsApi.util.selectCachedArgsForQuery(state, "getProducts");
         const listsWithProduct = cachedFilters.filter((filters) =>
@@ -187,6 +188,7 @@ export const productsApi = createApi({
         return result.error ? { error: result.error } : { data: { id } };
       },
       async onQueryStarted({ id, title, changes }, { dispatch, getState, queryFulfilled }) {
+        dispatch(retryToastsRemoved({ id, endpoint: "updateProduct" }));
         const state = getState();
         const lists = productsApi.util
           .selectCachedArgsForQuery(state, "getProducts")
