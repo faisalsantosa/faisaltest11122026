@@ -1,6 +1,9 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { productsApi } from "@/services/productsApi";
+import { filtersHydrated } from "@/store/slices/productsFilterSlice";
+import { DEFAULT_FILTERS } from "@/lib/productQuery";
 import { mockSummaries } from "@/test/mocks/data";
 import { api } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
@@ -46,5 +49,29 @@ describe("ProductsView", () => {
     expect(screen.queryByText("iPhone 15")).not.toBeInTheDocument();
     expect(screen.getByText("10 products")).toBeInTheDocument();
     expect(screen.getByText("Page 1 of 1")).toBeInTheDocument();
+  });
+
+  it("closes open dialogs when another list is shown (browser back button)", async () => {
+    const user = userEvent.setup();
+    const { store } = renderWithStore(<ProductsView />);
+
+    await user.click(await screen.findByRole("button", { name: "Delete iPhone 15" }));
+    expect(screen.getByRole("dialog", { name: "Delete product?" })).toBeInTheDocument();
+    act(() => {
+      store.dispatch(filtersHydrated({ ...DEFAULT_FILTERS, category: "laptops" }));
+    });
+    expect(screen.queryByRole("dialog", { name: "Delete product?" })).not.toBeInTheDocument();
+
+    act(() => {
+      store.dispatch(filtersHydrated(DEFAULT_FILTERS));
+    });
+    await user.click(await screen.findByRole("button", { name: "Edit iPhone 15" }));
+    expect(await screen.findByRole("dialog", { name: "Quick edit" })).toBeInTheDocument();
+    act(() => {
+      store.dispatch(filtersHydrated({ ...DEFAULT_FILTERS, page: 2 }));
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Quick edit" })).not.toBeInTheDocument(),
+    );
   });
 });

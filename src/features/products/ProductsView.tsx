@@ -40,6 +40,24 @@ export function ProductsView() {
   const closeDeleteDialog = useCallback(() => setProductToDelete(null), []);
   const [productToEdit, setProductToEdit] = useState<ProductSummary | null>(null);
   const closeEditModal = useCallback(() => setProductToEdit(null), []);
+  // The dialogs belong to the list they were opened from. When another list is
+  // shown (e.g. the browser back button) they close, so a delete can't hit a
+  // product that isn't on screen.
+  const listKey = filtersToQueryString(filters);
+  const [dialogListKey, setDialogListKey] = useState(listKey);
+  if (listKey !== dialogListKey) {
+    setDialogListKey(listKey);
+    setProductToDelete(null);
+    setProductToEdit(null);
+  }
+  // the page stays mounted (hidden) when the user goes to another page
+  useEffect(
+    () => () => {
+      setProductToDelete(null);
+      setProductToEdit(null);
+    },
+    [],
+  );
   const activeFilterCount = (filters.category ? 1 : 0) + (filters.sort !== "default" ? 1 : 0);
 
   // currentData is only set for the current filters, so the skeleton shows
