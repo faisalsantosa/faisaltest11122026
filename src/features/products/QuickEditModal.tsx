@@ -26,9 +26,11 @@ export function QuickEditModal({ product, onClose }: QuickEditModalProps) {
 function QuickEditContent({ product, onClose }: { product: ProductSummary; onClose: () => void }) {
   // products created in the wizard are not on the server
   const isLocal = isLocalProductId(product.id);
-  const { data, isLoading, isError } = useGetProductByIdQuery(product.id, { skip: isLocal });
+  const { data, isLoading, isFetching, isError, refetch } = useGetProductByIdQuery(product.id, {
+    skip: isLocal,
+  });
 
-  if (isLoading) {
+  if (isLoading || (isError && isFetching)) {
     return (
       <div className="animate-pulse space-y-4" aria-label="Loading product">
         <div className="h-9 rounded-lg bg-zinc-100" />
@@ -42,7 +44,27 @@ function QuickEditContent({ product, onClose }: { product: ProductSummary; onClo
   }
 
   if (isError || (!data && !isLocal)) {
-    return <p className="text-sm text-red-600">Could not load this product.</p>;
+    return (
+      <div>
+        <p className="text-sm text-red-600">Could not load this product.</p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-50"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
   }
 
   // Start from the list row: DummyJSON doesn't store changes, so the

@@ -37,4 +37,27 @@ describe("QuickEditModal", () => {
 
     await waitFor(() => expect(body).toEqual({ stock: 7 }));
   });
+
+  it("lets the user try again or close when the product could not be loaded", async () => {
+    server.use(http.get(api("/products/:id"), () => HttpResponse.error(), { once: true }));
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderWithStore(<QuickEditModal product={mockSummaries[0]} onClose={onClose} />);
+
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText("Title")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("has a close button on the error message", async () => {
+    server.use(http.get(api("/products/:id"), () => HttpResponse.error()));
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderWithStore(<QuickEditModal product={mockSummaries[0]} onClose={onClose} />);
+
+    await user.click(await screen.findByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalled();
+  });
 });
