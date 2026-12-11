@@ -69,6 +69,11 @@ export function areFiltersEqual(a: ProductFilters, b: ProductFilters): boolean {
   );
 }
 
+// Same search, category and sort, the page may differ
+export function isSameList(a: ProductFilters, b: ProductFilters): boolean {
+  return a.search === b.search && a.category === b.category && a.sort === b.sort;
+}
+
 // "price_desc" -> { sortBy: "price", order: "desc" }
 export function getSortParams(sort: SortOption): { sortBy: string; order: string } | null {
   if (sort === "default") return null;

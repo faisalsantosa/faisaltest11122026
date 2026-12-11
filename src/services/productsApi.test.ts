@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { DEFAULT_FILTERS } from "@/lib/productQuery";
 import { makeStore } from "@/store/store";
 import { selectToasts } from "@/store/slices/toastSlice";
+import { mockSummaries } from "@/test/mocks/data";
 import { api } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { productsApi } from "./productsApi";
@@ -63,6 +64,36 @@ describe("optimistic delete", () => {
     if (!toast.retry) throw new Error("expected a retry request");
     await store.dispatch(retryRequest(toast.retry));
     expect(cachedList(store)?.products.map((product) => product.id)).toEqual([2, 3]);
+  });
+
+  it("lowers the total of other cached pages of the same list", async () => {
+    // 11 products: page 1 has ids 1 and 2 (shortened), page 2 has id 3
+    server.use(
+      http.get(api("/products"), ({ request }) => {
+        const onPage2 = new URL(request.url).searchParams.get("skip") === "10";
+        const products = onPage2 ? mockSummaries.slice(2) : mockSummaries.slice(0, 2);
+        return HttpResponse.json({ products, total: 11, skip: 0, limit: 10 });
+      }),
+    );
+    const store = makeStore();
+    const page1 = DEFAULT_FILTERS;
+    const page2 = { ...DEFAULT_FILTERS, page: 2 };
+    const sorted = { ...DEFAULT_FILTERS, sort: "price_desc" as const };
+    for (const filters of [page1, page2, sorted]) {
+      await store.dispatch(productsApi.endpoints.getProducts.initiate(filters));
+    }
+    const list = (filters: typeof page1) =>
+      productsApi.endpoints.getProducts.select(filters)(store.getState()).data;
+
+    await store.dispatch(
+      productsApi.endpoints.deleteProduct.initiate({ id: 3, title: "Galaxy S24" }),
+    );
+
+    expect(list(page2)).toMatchObject({ products: [], total: 10 });
+    expect(list(page1)?.total).toBe(10);
+    expect(list(page1)?.products).toHaveLength(2);
+    // another list: we don't know if it contains the product, so it is left alone
+    expect(list(sorted)?.total).toBe(11);
   });
 });
 

@@ -1,6 +1,11 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { toastAdded } from "@/store/slices/toastSlice";
-import { buildProductsRequest, filterAndPaginate, type ProductFilters } from "@/lib/productQuery";
+import {
+  buildProductsRequest,
+  filterAndPaginate,
+  isSameList,
+  type ProductFilters,
+} from "@/lib/productQuery";
 import {
   type Category,
   type DeleteProductArgs,
@@ -53,21 +58,23 @@ export const productsApi = createApi({
     deleteProduct: builder.mutation<Product, DeleteProductArgs>({
       query: ({ id }) => ({ url: `/products/${id}`, method: "DELETE" }),
       async onQueryStarted({ id, title }, { dispatch, getState, queryFulfilled }) {
-        // Remove the product from every cached list right away
-        const patches = productsApi.util
-          .selectInvalidatedBy(getState(), [{ type: "Product", id }])
-          .filter((entry) => entry.endpointName === "getProducts")
-          .map((entry) =>
+        // Remove the product from every cached list right away. Other cached pages
+        // of the same list don't contain it, but their total goes down too.
+        const state = getState();
+        const cachedFilters = productsApi.util.selectCachedArgsForQuery(state, "getProducts");
+        const listsWithProduct = cachedFilters.filter((filters) =>
+          productsApi.endpoints.getProducts
+            .select(filters)(state)
+            .data?.products.some((product) => product.id === id),
+        );
+        const patches = cachedFilters
+          .filter((filters) => listsWithProduct.some((list) => isSameList(list, filters)))
+          .map((filters) =>
             dispatch(
-              productsApi.util.updateQueryData(
-                "getProducts",
-                entry.originalArgs as ProductFilters,
-                (draft) => {
-                  const before = draft.products.length;
-                  draft.products = draft.products.filter((product) => product.id !== id);
-                  if (draft.products.length < before) draft.total -= 1;
-                },
-              ),
+              productsApi.util.updateQueryData("getProducts", filters, (draft) => {
+                draft.products = draft.products.filter((product) => product.id !== id);
+                draft.total = Math.max(0, draft.total - 1);
+              }),
             ),
           );
 
