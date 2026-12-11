@@ -34,6 +34,8 @@ export function ProductWizard() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const [step, setStep] = useState(1);
+  // set by the Edit buttons on the review step: Next then goes straight back there
+  const [editingFromReview, setEditingFromReview] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [addProduct, { isLoading: isSubmitting }] = useAddProductMutation();
   const methods = useForm<ProductWizardValues>({
@@ -94,6 +96,7 @@ export function ProductWizard() {
     if (!draft) return;
     reset({ ...EMPTY_WIZARD_VALUES, ...structuredClone(draft.values) });
     setStep(draft.step);
+    setEditingFromReview(false);
     dispatch(draftResumed());
   }
 
@@ -102,6 +105,7 @@ export function ProductWizard() {
   function startOver() {
     reset(EMPTY_WIZARD_VALUES);
     setStep(1);
+    setEditingFromReview(false);
     setSubmitError(null);
   }
 
@@ -113,13 +117,19 @@ export function ProductWizard() {
   function goToStep(next: number) {
     stepRef.current = next;
     setStep(next);
+    if (next === REVIEW_STEP) setEditingFromReview(false);
     dispatch(draftSaved(getValues(), next));
     window.scrollTo({ top: 0 });
   }
 
   async function goNext() {
     const valid = await methods.trigger(STEP_FIELDS[step], { shouldFocus: true });
-    if (valid) goToStep(step + 1);
+    if (valid) goToStep(editingFromReview ? REVIEW_STEP : step + 1);
+  }
+
+  function editStep(next: number) {
+    setEditingFromReview(true);
+    goToStep(next);
   }
 
   async function onSubmit(values: ProductWizardValues) {
@@ -174,7 +184,7 @@ export function ProductWizard() {
           {step === 1 && <BasicInfoStep />}
           {step === 2 && <PricingStep />}
           {step === 3 && <ShippingStep />}
-          {step === REVIEW_STEP && <ReviewStep onEdit={goToStep} />}
+          {step === REVIEW_STEP && <ReviewStep onEdit={editStep} />}
 
           {submitError && (
             <p role="alert" className="mt-5 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -197,7 +207,7 @@ export function ProductWizard() {
                 onClick={goNext}
                 className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
               >
-                Next
+                {editingFromReview ? "Back to review" : "Next"}
               </button>
             ) : (
               <button

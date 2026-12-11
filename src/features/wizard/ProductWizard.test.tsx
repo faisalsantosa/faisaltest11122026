@@ -120,6 +120,11 @@ describe("ProductWizard", () => {
     await user.click(screen.getByRole("button", { name: "Edit Basic info" }));
     expect(screen.getByLabelText("Product title")).toHaveValue("Galaxy Test Phone");
     expect(screen.getByLabelText("Category")).toHaveValue("smartphones");
+    // after the fix it goes straight back to the review
+    await user.type(screen.getByLabelText("Product title"), " 2");
+    await user.click(screen.getByRole("button", { name: "Back to review" }));
+    expect(await screen.findByRole("heading", { name: "Review" })).toBeInTheDocument();
+    expect(screen.getByText("Galaxy Test Phone 2")).toBeInTheDocument();
   });
 
   it("lets the user retry when the categories could not be loaded", async () => {
