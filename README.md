@@ -3,7 +3,23 @@
 - **Live:** https://faisaltest11122026.vercel.app
 - **GitHub:** https://github.com/faisalsantosa/faisaltest11122026
 
-## Screenshots
+## Screenshots & GIF preview
+
+**Search, category, sort and page synced with the URL**
+
+![URL sync](docs/gifs/url-sync.gif)
+
+**Optimistic delete: rollback and Retry when the request fails**
+
+![Delete rollback](docs/gifs/delete-rollback.gif)
+
+**Product wizard: SKU rules, fragile rules, review and submit**
+
+![Product wizard](docs/gifs/wizard.gif)
+
+**Draft restored after a refresh**
+
+![Draft resume](docs/gifs/draft.gif)
 
 | Products (filters from the URL)                                | Card view                                                 |
 | -------------------------------------------------------------- | --------------------------------------------------------- |
