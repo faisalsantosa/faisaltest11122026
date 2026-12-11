@@ -1,7 +1,7 @@
 "use client";
 
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { Modal } from "@/components/ui/Modal";
@@ -15,15 +15,39 @@ interface QuickEditModalProps {
   onClose: () => void;
 }
 
+interface ContentProps {
+  product: ProductSummary;
+  onClose: () => void; // asks first when there are unsaved changes
+  onSaved: () => void;
+  onUnsavedChange: (unsaved: boolean) => void;
+}
+
 export function QuickEditModal({ product, onClose }: QuickEditModalProps) {
+  // set by the form, read when the modal is closed (Esc, backdrop, Cancel)
+  const unsaved = useRef(false);
+  const setUnsaved = useCallback((value: boolean) => {
+    unsaved.current = value;
+  }, []);
+  const close = useCallback(() => {
+    if (unsaved.current && !window.confirm("Discard your changes?")) return;
+    onClose();
+  }, [onClose]);
+
   return (
-    <Modal open={product !== null} title="Quick edit" onClose={onClose}>
-      {product && <QuickEditContent product={product} onClose={onClose} />}
+    <Modal open={product !== null} title="Quick edit" onClose={close}>
+      {product && (
+        <QuickEditContent
+          product={product}
+          onClose={close}
+          onSaved={onClose}
+          onUnsavedChange={setUnsaved}
+        />
+      )}
     </Modal>
   );
 }
 
-function QuickEditContent({ product, onClose }: { product: ProductSummary; onClose: () => void }) {
+function QuickEditContent({ product, ...props }: ContentProps) {
   // products created in the wizard are not on the server
   const isLocal = isLocalProductId(product.id);
   const { data, isLoading, isFetching, isError, refetch } = useGetProductByIdQuery(product.id, {
@@ -50,7 +74,7 @@ function QuickEditContent({ product, onClose }: { product: ProductSummary; onClo
         <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={props.onClose}
             className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-50"
           >
             Close
@@ -69,7 +93,7 @@ function QuickEditContent({ product, onClose }: { product: ProductSummary; onClo
 
   // Start from the list row: DummyJSON doesn't store changes, so the
   // fetched product can have older values than the row.
-  return <QuickEditForm product={product} onClose={onClose} />;
+  return <QuickEditForm product={product} {...props} />;
 }
 
 // Only the fields that really changed. Sending the others too could overwrite
@@ -82,7 +106,7 @@ function getChanges(product: ProductSummary, values: Partial<QuickEditValues>): 
   );
 }
 
-function QuickEditForm({ product, onClose }: { product: ProductSummary; onClose: () => void }) {
+function QuickEditForm({ product, onClose, onSaved, onUnsavedChange }: ContentProps) {
   const [updateProduct] = useUpdateProductMutation();
   const {
     register,
@@ -109,11 +133,16 @@ function QuickEditForm({ product, onClose }: { product: ProductSummary; onClose:
   const hasChanges =
     Object.keys(getChanges(product, { ...values, title: values.title?.trim() })).length > 0;
 
+  useEffect(() => {
+    onUnsavedChange(hasChanges);
+    return () => onUnsavedChange(false);
+  }, [hasChanges, onUnsavedChange]);
+
   function onSubmit(submitted: QuickEditValues) {
     const changes = getChanges(product, submitted);
     // optimistic: close right away, the toast shows the result
     updateProduct({ id: product.id, title: product.title, changes });
-    onClose();
+    onSaved();
   }
 
   return (

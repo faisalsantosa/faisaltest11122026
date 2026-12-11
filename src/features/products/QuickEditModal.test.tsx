@@ -68,4 +68,27 @@ describe("QuickEditModal", () => {
     await user.type(await screen.findByLabelText("Title"), "   ");
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
+
+  it("asks before closing with unsaved changes", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderWithStore(<QuickEditModal product={mockSummaries[0]} onClose={onClose} />);
+
+    // nothing changed yet: closes without asking
+    await screen.findByLabelText("Title");
+    await user.keyboard("{Escape}");
+    expect(confirm).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await user.type(screen.getByLabelText("Title"), " Pro");
+    await user.keyboard("{Escape}");
+    expect(confirm).toHaveBeenCalledWith("Discard your changes?");
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    confirm.mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
+  });
 });
