@@ -10,10 +10,15 @@ import { server } from "@/test/mocks/server";
 import { renderWithStore } from "@/test/renderWithStore";
 import { ProductsView } from "./ProductsView";
 
+let urlQuery = "";
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products",
-  useSearchParams: () => new URLSearchParams(""),
+  useSearchParams: () => new URLSearchParams(urlQuery),
 }));
+
+afterEach(() => {
+  urlQuery = "";
+});
 
 // 13 products on the server, 10 per page
 function serveThirteenProducts() {
@@ -90,5 +95,14 @@ describe("ProductsView", () => {
 
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("region", { name: "Products" })).toHaveFocus();
+  });
+
+  it("drops a category from the URL that doesn't exist", async () => {
+    urlQuery = "category=does-not-exist&sort=price_asc";
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    renderWithStore(<ProductsView />);
+
+    // the URL sync then shows all categories
+    await waitFor(() => expect(replaceState).toHaveBeenLastCalledWith(null, "", "?sort=price_asc"));
   });
 });

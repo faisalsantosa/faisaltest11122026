@@ -17,7 +17,8 @@ export function FilterControls({
   const dispatch = useAppDispatch();
   const { category, sort } = useAppSelector(selectFilters);
   const { data: categories = [], isLoading } = useGetCategoriesQuery();
-  // keep showing the category from the URL while the list is loading (or if it's unknown)
+  // keep showing the category from the URL while the categories load
+  // (an unknown one is removed from the URL by ProductsView)
   const categoryMissing = category !== "" && !categories.some((item) => item.slug === category);
 
   return (

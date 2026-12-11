@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
 import { filtersToQueryString } from "@/lib/productQuery";
-import { useGetProductsQuery } from "@/services/productsApi";
+import { useGetCategoriesQuery, useGetProductsQuery } from "@/services/productsApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   filtersReset,
@@ -75,6 +75,15 @@ export function ProductsView() {
       window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
     }
   }, [currentData, filters, totalPages]);
+
+  // e.g. /products?category=does-not-exist -> all categories
+  const { data: categories } = useGetCategoriesQuery();
+  useEffect(() => {
+    if (!categories || !filters.category) return;
+    if (categories.some((item) => item.slug === filters.category)) return;
+    const query = filtersToQueryString({ ...filters, category: "", page: 1 });
+    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+  }, [categories, filters]);
 
   function renderContent() {
     if (isError) {
