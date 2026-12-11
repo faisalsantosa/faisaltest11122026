@@ -54,6 +54,20 @@ describe("toastSlice", () => {
     expect(afterDelete.toasts.map((toast) => toast.message)).toEqual(["c"]);
   });
 
+  it("drops older plain toasts before a toast with Retry", () => {
+    const retry = { endpoint: "deleteProduct" as const, args: { id: 1, title: "Phone" } };
+    let state = reducer(initialToastState, toastAdded({ type: "error", message: "Failed", retry }));
+    for (let i = 1; i <= 4; i++) {
+      state = reducer(state, toastAdded({ type: "success", message: `Done ${i}` }));
+    }
+    expect(state.toasts.map((toast) => toast.message)).toEqual([
+      "Failed",
+      "Done 2",
+      "Done 3",
+      "Done 4",
+    ]);
+  });
+
   it("dismisses a toast by id", () => {
     const state = reducer(initialToastState, toastAdded({ type: "info", message: "Hi" }));
     expect(reducer(state, toastDismissed(state.toasts[0].id)).toasts).toEqual([]);

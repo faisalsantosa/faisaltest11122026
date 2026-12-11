@@ -27,7 +27,11 @@ export const toastSlice = createSlice({
     toastAdded: {
       reducer(state, action: PayloadAction<Toast>) {
         state.toasts.push(action.payload);
-        if (state.toasts.length > MAX_TOASTS) state.toasts.shift();
+        if (state.toasts.length > MAX_TOASTS) {
+          // drop the oldest toast, but keep a Retry button as long as possible
+          const index = state.toasts.findIndex((toast) => !toast.retry);
+          state.toasts.splice(index >= 0 ? index : 0, 1);
+        }
       },
       prepare(toast: Omit<Toast, "id">) {
         return { payload: { ...toast, id: nanoid() } };
