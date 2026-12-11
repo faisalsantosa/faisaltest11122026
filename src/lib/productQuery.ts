@@ -47,7 +47,8 @@ export function parseFilters(params: URLSearchParams): ProductFilters {
 
   return {
     search: (params.get("search") ?? "").trim(),
-    category: (params.get("category") ?? "").trim(),
+    // slugs are lowercase, "Laptops" would not match the dropdown
+    category: (params.get("category") ?? "").trim().toLowerCase(),
     sort: isSortOption(sort) ? sort : "default",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };

@@ -29,6 +29,10 @@ describe("parseFilters", () => {
     expect(parseFilters(new URLSearchParams("page=abc")).page).toBe(1);
   });
 
+  it("lowercases the category, slugs are lowercase", () => {
+    expect(parseFilters(new URLSearchParams("category=Laptops")).category).toBe("laptops");
+  });
+
   it("trims search and category", () => {
     const filters = parseFilters(new URLSearchParams("search=%20phone%20&category=%20laptops"));
     expect(filters.search).toBe("phone");

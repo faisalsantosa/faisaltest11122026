@@ -31,9 +31,16 @@ export function useProductFiltersUrlSync() {
   // URL -> Redux (first load, refresh, back/forward)
   useEffect(() => {
     if (urlQuery === lastSyncedQuery.current) return;
-    lastSyncedQuery.current = urlQuery;
-    dispatch(filtersHydrated(parseFilters(new URLSearchParams(urlQuery))));
-  }, [urlQuery, dispatch]);
+    const filters = parseFilters(new URLSearchParams(urlQuery));
+    const cleanQuery = filtersToQueryString(filters);
+    lastSyncedQuery.current = cleanQuery;
+    dispatch(filtersHydrated(filters));
+
+    // e.g. "?search=&category=Laptops" -> "?category=laptops"
+    if (cleanQuery !== urlQuery) {
+      window.history.replaceState(null, "", cleanQuery ? `${pathname}?${cleanQuery}` : pathname);
+    }
+  }, [urlQuery, pathname, dispatch]);
 
   // Redux -> URL
   useEffect(() => {
