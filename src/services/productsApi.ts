@@ -89,7 +89,13 @@ export const productsApi = createApi({
                 draft.total = Math.max(0, draft.total - 1);
               }),
             );
-            return { filters, index, product: products?.[index] };
+            // the next product is used to find the position again later
+            return {
+              filters,
+              index,
+              product: products?.[index],
+              nextId: products?.[index + 1]?.id,
+            };
           });
 
         try {
@@ -98,11 +104,14 @@ export const productsApi = createApi({
         } catch {
           // Put the product back by id. patch.undo() is not used because it restores
           // the whole list and would also undo other deletes made in the meantime.
-          removed.forEach(({ filters, index, product }) =>
+          removed.forEach(({ filters, index, product, nextId }) =>
             dispatch(
               productsApi.util.updateQueryData("getProducts", filters, (draft) => {
                 if (product && !draft.products.some((item) => item.id === id)) {
-                  draft.products.splice(Math.min(index, draft.products.length), 0, product);
+                  const nextIndex = draft.products.findIndex((item) => item.id === nextId);
+                  const position =
+                    nextIndex >= 0 ? nextIndex : Math.min(index, draft.products.length);
+                  draft.products.splice(position, 0, product);
                 }
                 draft.total += 1;
               }),

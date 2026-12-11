@@ -185,11 +185,11 @@ describe("getProducts", () => {
 });
 
 describe("rollback with several requests at the same time", () => {
-  it("only puts back the product whose delete failed", async () => {
+  it("only puts back the product whose delete failed, in its old position", async () => {
     const store = await setupStore();
     server.use(
       http.delete(api("/products/:id"), ({ params }) =>
-        params.id === "1" ? failWith500() : HttpResponse.json({ id: 2, isDeleted: true }),
+        params.id === "2" ? failWith500() : HttpResponse.json({ id: 1, isDeleted: true }),
       ),
     );
 
@@ -198,7 +198,7 @@ describe("rollback with several requests at the same time", () => {
       store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id: 2, title: "MacBook Pro" })),
     ]);
 
-    expect(cachedList(store)?.products.map((product) => product.id)).toEqual([1, 3]);
+    expect(cachedList(store)?.products.map((product) => product.id)).toEqual([2, 3]);
     expect(cachedList(store)?.total).toBe(2);
   });
 
