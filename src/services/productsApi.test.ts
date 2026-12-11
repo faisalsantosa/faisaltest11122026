@@ -223,4 +223,35 @@ describe("rollback with several requests at the same time", () => {
     expect(products.map((product) => product.id)).toEqual([2, 3]);
     expect(products[1]).toMatchObject({ title: "Galaxy S24", price: mockSummaries[2].price });
   });
+
+  it("keeps a newer edit of the same product when an older edit fails", async () => {
+    const store = await setupStore();
+    let calls = 0;
+    // the first PUT fails, the second one succeeds
+    server.use(
+      http.put(api("/products/:id"), async ({ request }) => {
+        calls += 1;
+        return calls === 1 ? failWith500() : HttpResponse.json(await request.json());
+      }),
+    );
+
+    await Promise.all([
+      store.dispatch(
+        productsApi.endpoints.updateProduct.initiate({
+          id: 1,
+          title: "iPhone 15",
+          changes: { price: 20 },
+        }),
+      ),
+      store.dispatch(
+        productsApi.endpoints.updateProduct.initiate({
+          id: 1,
+          title: "iPhone 15",
+          changes: { price: 30 },
+        }),
+      ),
+    ]);
+
+    expect(cachedList(store)?.products[0].price).toBe(30);
+  });
 });

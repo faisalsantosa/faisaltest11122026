@@ -85,7 +85,7 @@ In the mutation's `onQueryStarted`:
 
 1. Find every cached `getProducts` list that contains the product and change it right away with `updateQueryData`. A delete also lowers the total of the other cached pages of the same list. Quick Edit also changes the `getProductById` cache.
 2. Before changing anything, remember what is needed to undo it: for a delete the product and its position in each list, for an update the old values of the changed fields.
-3. If the request fails, put that back by product id: the deleted product goes back to its position (and the total goes up again), the updated fields get their old values.
+3. If the request fails, put that back by product id: the deleted product goes back to its position (and the total goes up again), the updated fields get their old values. A field is only put back if it still has the value from this request, so a newer edit of the same product is kept. Quick Edit only sends the fields that were changed.
 4. Show an error toast. The toast stores the failed request as plain data (`{ endpoint, args }`), and the Retry button sends the same mutation again, with the same optimistic update and rollback.
 
 I don't use `patch.undo()` for this. It restores the old list as a whole (and `undo` of an update writes to an array index), so when two requests run at the same time, rolling back one would also undo the other.

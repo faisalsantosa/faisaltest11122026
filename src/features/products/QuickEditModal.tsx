@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { Modal } from "@/components/ui/Modal";
 import { useGetProductByIdQuery, useUpdateProductMutation } from "@/services/productsApi";
-import { type Product, type ProductSummary } from "@/types/product";
+import { type Product, type ProductSummary, type ProductUpdate } from "@/types/product";
 import { quickEditSchema, type QuickEditValues } from "./quickEditSchema";
 
 interface QuickEditModalProps {
@@ -59,7 +59,7 @@ function QuickEditForm({ product, onClose }: { product: Product; onClose: () => 
     register,
     handleSubmit,
     setFocus,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, dirtyFields },
   } = useForm<QuickEditValues>({
     resolver: yupResolver(quickEditSchema),
     defaultValues: {
@@ -75,8 +75,13 @@ function QuickEditForm({ product, onClose }: { product: Product; onClose: () => 
   }, [setFocus]);
 
   function onSubmit(values: QuickEditValues) {
+    // Only send what was changed, so this edit doesn't overwrite (or roll back)
+    // fields of another edit of the same product that is still running
+    const changes: ProductUpdate = Object.fromEntries(
+      Object.entries(values).filter(([key]) => dirtyFields[key as keyof QuickEditValues]),
+    );
     // optimistic: close right away, the toast shows the result
-    updateProduct({ id: product.id, title: product.title, changes: values });
+    updateProduct({ id: product.id, title: product.title, changes });
     onClose();
   }
 

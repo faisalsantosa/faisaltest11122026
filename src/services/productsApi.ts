@@ -24,6 +24,14 @@ function pickFields(product: Partial<Product>, changes: ProductUpdate): ProductU
   ) as ProductUpdate;
 }
 
+// Put back the old values, but only where our change is still there.
+// A newer edit of the same product may have changed the field since.
+function restoreFields(product: Partial<Product>, changes: ProductUpdate, previous: ProductUpdate) {
+  (Object.keys(changes) as (keyof ProductUpdate)[]).forEach((key) => {
+    if (product[key] === changes[key]) Object.assign(product, { [key]: previous[key] });
+  });
+}
+
 export const productsApi = createApi({
   reducerPath: "productsApi",
   baseQuery: baseQueryWithSimulatedFailure,
@@ -147,32 +155,28 @@ export const productsApi = createApi({
         // Old values of the changed fields, put back by id if the request fails
         const previous = current ? pickFields(current, changes) : null;
 
-        function applyToCache(fields: ProductUpdate) {
+        function updateCache(update: (product: Partial<Product>) => void) {
           lists.forEach(({ filters }) =>
             dispatch(
               productsApi.util.updateQueryData("getProducts", filters, (draft) => {
                 const product = draft.products.find((item) => item.id === id);
-                if (product) Object.assign(product, fields);
+                if (product) update(product);
               }),
             ),
           );
           if (detail) {
-            dispatch(
-              productsApi.util.updateQueryData("getProductById", id, (draft) => {
-                Object.assign(draft, fields);
-              }),
-            );
+            dispatch(productsApi.util.updateQueryData("getProductById", id, update));
           }
         }
 
-        applyToCache(changes);
+        updateCache((product) => Object.assign(product, changes));
         try {
           await queryFulfilled;
           dispatch(
             toastAdded({ type: "success", message: `"${changes.title ?? title}" was updated.` }),
           );
         } catch {
-          if (previous) applyToCache(previous);
+          if (previous) updateCache((product) => restoreFields(product, changes, previous));
           dispatch(
             toastAdded({
               type: "error",
