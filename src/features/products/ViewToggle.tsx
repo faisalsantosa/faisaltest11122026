@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectViewMode, viewModeChanged, type ViewMode } from "@/store/slices/uiSlice";
 
@@ -22,6 +23,8 @@ function GridIcon() {
   );
 }
 
+export const VIEW_MODE_STORAGE_KEY = "product-view-mode";
+
 const options: { value: ViewMode; label: string; icon: React.ReactNode }[] = [
   { value: "table", label: "Table", icon: <TableIcon /> },
   { value: "grid", label: "Cards", icon: <GridIcon /> },
@@ -30,6 +33,25 @@ const options: { value: ViewMode; label: string; icon: React.ReactNode }[] = [
 export function ViewToggle() {
   const dispatch = useAppDispatch();
   const viewMode = useAppSelector(selectViewMode);
+
+  // restore the last view after mount (localStorage is not available on the server)
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+      if (saved === "table" || saved === "grid") dispatch(viewModeChanged(saved));
+    } catch {
+      // storage blocked, keep the default
+    }
+  }, [dispatch]);
+
+  function choose(mode: ViewMode) {
+    dispatch(viewModeChanged(mode));
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
+    } catch {
+      // storage blocked, the choice just isn't remembered
+    }
+  }
 
   return (
     <div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5" role="group">
@@ -40,7 +62,7 @@ export function ViewToggle() {
             key={option.value}
             type="button"
             aria-pressed={active}
-            onClick={() => dispatch(viewModeChanged(option.value))}
+            onClick={() => choose(option.value)}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm ${
               active ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100"
             }`}
