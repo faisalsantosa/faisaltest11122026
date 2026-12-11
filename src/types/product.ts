@@ -61,6 +61,13 @@ export interface ProductsResponse {
   limit: number;
 }
 
+// pageCount comes from the server total. A delete lowers `total`, but the other
+// products stay on their server page (DummyJSON doesn't really delete), so the
+// number of pages must not go down with it.
+export interface ProductList extends ProductsResponse {
+  pageCount: number;
+}
+
 export interface Category {
   slug: string;
   name: string;

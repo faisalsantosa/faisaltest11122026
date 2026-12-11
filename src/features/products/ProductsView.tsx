@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useProductFiltersUrlSync } from "@/hooks/useProductFiltersUrlSync";
-import { filtersToQueryString, getTotalPages } from "@/lib/productQuery";
+import { filtersToQueryString } from "@/lib/productQuery";
 import { useGetProductsQuery } from "@/services/productsApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -45,7 +45,7 @@ export function ProductsView() {
   // currentData is only set for the current filters, so the skeleton shows
   // while a new (uncached) page or search is loading
   const { currentData, isError, refetch } = useGetProductsQuery(filters, { skip: !hydrated });
-  const totalPages = currentData ? getTotalPages(currentData.total) : 1;
+  const totalPages = currentData?.pageCount ?? 1;
 
   // e.g. /products?page=99 -> last page. Replace the URL (not push) so the back
   // button doesn't return to the invalid page; the URL sync updates Redux.
@@ -69,6 +69,18 @@ export function ProductsView() {
     }
     if (!currentData) {
       return <ProductsSkeleton viewMode={viewMode} />;
+    }
+    // every product on this page was deleted, the other pages still have some
+    if (currentData.products.length === 0 && currentData.total > 0) {
+      const hasNext = filters.page < totalPages;
+      return (
+        <EmptyState
+          title="No products left on this page"
+          description="All products on this page were deleted."
+          actionLabel={hasNext ? "Next page" : "Previous page"}
+          onAction={() => dispatch(pageChanged(filters.page + (hasNext ? 1 : -1)))}
+        />
+      );
     }
     if (currentData.products.length === 0) {
       return (
@@ -145,7 +157,6 @@ export function ProductsView() {
         <Pagination
           page={filters.page}
           totalPages={totalPages}
-          totalItems={currentData.total}
           onPageChange={(page) => dispatch(pageChanged(page))}
         />
       )}

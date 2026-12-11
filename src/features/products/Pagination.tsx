@@ -1,17 +1,12 @@
 import { getPageItems } from "@/lib/pagination";
-import { PAGE_SIZE } from "@/lib/productQuery";
 
 interface PaginationProps {
   page: number;
   totalPages: number;
-  totalItems: number;
   onPageChange: (page: number) => void;
 }
 
-export function Pagination({ page, totalPages, totalItems, onPageChange }: PaginationProps) {
-  const from = totalItems === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, totalItems);
-
+export function Pagination({ page, totalPages, onPageChange }: PaginationProps) {
   function goTo(nextPage: number) {
     onPageChange(nextPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -26,7 +21,7 @@ export function Pagination({ page, totalPages, totalItems, onPageChange }: Pagin
       className="flex flex-col items-center justify-between gap-3 sm:flex-row"
     >
       <p className="text-sm text-zinc-500">
-        Showing {from}–{to} of {totalItems}
+        Page {page} of {totalPages}
       </p>
       <div className="flex items-center gap-1">
         <button
@@ -56,9 +51,6 @@ export function Pagination({ page, totalPages, totalItems, onPageChange }: Pagin
             </button>
           ),
         )}
-        <span className="px-2 text-sm text-zinc-600 sm:hidden">
-          {page} / {totalPages}
-        </span>
         <button
           type="button"
           className={buttonClass}

@@ -3,6 +3,7 @@ import { toastAdded } from "@/store/slices/toastSlice";
 import {
   buildProductsRequest,
   filterAndPaginate,
+  getTotalPages,
   isSameList,
   type ProductFilters,
 } from "@/lib/productQuery";
@@ -11,6 +12,7 @@ import {
   type DeleteProductArgs,
   type NewProductPayload,
   type Product,
+  type ProductList,
   type ProductsResponse,
   type ProductUpdate,
   type UpdateProductArgs,
@@ -38,17 +40,17 @@ export const productsApi = createApi({
   tagTypes: ["Product", "ProductList"],
   keepUnusedDataFor: 120,
   endpoints: (builder) => ({
-    getProducts: builder.query<ProductsResponse, ProductFilters>({
+    getProducts: builder.query<ProductList, ProductFilters>({
       async queryFn(filters, _api, _extraOptions, baseQuery) {
         const request = buildProductsRequest(filters);
         const result = await baseQuery({ url: request.url, params: request.params });
         if (result.error) return { error: result.error };
 
-        const data = result.data as ProductsResponse;
+        let data = result.data as ProductsResponse;
         if (request.filterCategoryLocally) {
-          return { data: filterAndPaginate(data.products, filters.category, filters.page) };
+          data = filterAndPaginate(data.products, filters.category, filters.page);
         }
-        return { data };
+        return { data: { ...data, pageCount: getTotalPages(data.total) } };
       },
       providesTags: (result) => [
         { type: "ProductList", id: "LIST" },
