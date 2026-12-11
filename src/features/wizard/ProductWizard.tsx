@@ -2,7 +2,7 @@
 
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type FieldErrors, FormProvider, useForm } from "react-hook-form";
 import { useAddProductMutation } from "@/services/productsApi";
 import { loadDraft } from "@/lib/draftStorage";
@@ -44,6 +44,11 @@ export function ProductWizard() {
   const draft = useAppSelector(selectDraft);
   const draftStatus = useAppSelector(selectDraftStatus);
   const { getValues, reset, subscribe } = methods;
+  // read by the autosave, so changing the step doesn't restart it
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
 
   // read the saved draft after mount (localStorage is not available on the server)
   useEffect(() => {
@@ -58,20 +63,32 @@ export function ProductWizard() {
     if (draftStatus !== "editing") return;
 
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let unsaved: ProductWizardValues | null = null;
+
+    function saveNow() {
+      clearTimeout(timer);
+      if (unsaved) dispatch(draftSaved(unsaved, stepRef.current));
+      unsaved = null;
+    }
+
     const unsubscribe = subscribe({
       formState: { values: true, isDirty: true },
       callback: ({ values, isDirty }) => {
         clearTimeout(timer);
         // reset() also lands here, only save real edits
-        if (!isDirty) return;
-        timer = setTimeout(() => dispatch(draftSaved(values, step)), DRAFT_SAVE_DELAY_MS);
+        unsaved = isDirty ? values : null;
+        if (unsaved) timer = setTimeout(saveNow, DRAFT_SAVE_DELAY_MS);
       },
     });
+
+    // don't lose the last key presses on refresh, close or leaving the page
+    window.addEventListener("pagehide", saveNow);
     return () => {
+      window.removeEventListener("pagehide", saveNow);
       unsubscribe();
-      clearTimeout(timer);
+      saveNow();
     };
-  }, [draftStatus, step, subscribe, dispatch]);
+  }, [draftStatus, subscribe, dispatch]);
 
   function resumeDraft() {
     if (!draft) return;
@@ -94,6 +111,7 @@ export function ProductWizard() {
   }
 
   function goToStep(next: number) {
+    stepRef.current = next;
     setStep(next);
     dispatch(draftSaved(getValues(), next));
     window.scrollTo({ top: 0 });
@@ -143,15 +161,12 @@ export function ProductWizard() {
 
         <form
           noValidate
-          onSubmit={
-            step === REVIEW_STEP
-              ? methods.handleSubmit(onSubmit, onInvalid)
-              : (event) => {
-                  // Enter key on steps 1-3 goes to the next step
-                  event.preventDefault();
-                  goNext();
-                }
-          }
+          onSubmit={(event) => {
+            if (step === REVIEW_STEP) return methods.handleSubmit(onSubmit, onInvalid)(event);
+            // Enter key on steps 1-3 goes to the next step
+            event.preventDefault();
+            goNext();
+          }}
           className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6"
         >
           <h2 className="mb-5 text-lg font-semibold">{WIZARD_STEPS[step - 1]}</h2>

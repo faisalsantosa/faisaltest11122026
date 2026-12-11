@@ -217,4 +217,35 @@ describe("ProductWizard", () => {
 
     await waitFor(() => expect(loadDraft()?.values.title).toBe("Autosaved"));
   });
+
+  it("saves the last changes right away when the wizard is left", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithStore(<ProductWizard />);
+
+    await user.type(await screen.findByLabelText("Product title"), "Left quickly");
+    unmount();
+
+    expect(loadDraft()?.values.title).toBe("Left quickly");
+  });
+
+  it("saves the last changes right away when the page is refreshed or closed", async () => {
+    const user = userEvent.setup();
+    renderWithStore(<ProductWizard />);
+
+    await user.type(await screen.findByLabelText("Product title"), "Refreshed");
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(loadDraft()?.values.title).toBe("Refreshed");
+  });
+
+  it("keeps the current step when saving after Next", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithStore(<ProductWizard />);
+
+    await fillBasicInfo(user);
+    await screen.findByLabelText("Base price ($)");
+    unmount();
+
+    expect(loadDraft()?.step).toBe(2);
+  });
 });
