@@ -60,4 +60,12 @@ describe("QuickEditModal", () => {
     await user.click(await screen.findByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("keeps Save disabled when nothing really changed", async () => {
+    const user = userEvent.setup();
+    renderWithStore(<QuickEditModal product={mockSummaries[0]} onClose={() => {}} />);
+
+    await user.type(await screen.findByLabelText("Title"), "   ");
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  });
 });

@@ -1,20 +1,7 @@
 import * as yup from "yup";
+import { emptyToUndefined, hasMaxTwoDecimals, requiredNumber } from "@/lib/validation";
 
 export const SKU_PATTERN = /^SKU-[A-Z]{3}-[0-9]{4}$/;
-
-// Empty number inputs come in as NaN (valueAsNumber) or null (restored draft)
-function emptyToUndefined(value: unknown, originalValue: unknown) {
-  if (originalValue === "" || originalValue === null || Number.isNaN(value)) return undefined;
-  return value;
-}
-
-function requiredNumber(label: string) {
-  return yup
-    .number()
-    .transform(emptyToUndefined)
-    .typeError(`${label} must be a number`)
-    .required(`${label} is required`);
-}
 
 // Step 1
 export const basicInfoSchema = yup.object({
@@ -42,11 +29,15 @@ export const variationSchema = yup.object({
     .trim()
     .required("SKU code is required")
     .matches(SKU_PATTERN, "Use the format SKU-ABC-1234"),
-  extraPrice: requiredNumber("Extra price").min(0, "Extra price cannot be negative"),
+  extraPrice: requiredNumber("Extra price")
+    .min(0, "Extra price cannot be negative")
+    .test("decimals", "Extra price can have at most 2 decimals", hasMaxTwoDecimals),
 });
 
 export const pricingSchema = yup.object({
-  price: requiredNumber("Price").moreThan(0, "Price must be greater than 0"),
+  price: requiredNumber("Price")
+    .moreThan(0, "Price must be greater than 0")
+    .test("decimals", "Price can have at most 2 decimals", hasMaxTwoDecimals),
   stock: requiredNumber("Stock")
     .integer("Stock must be a whole number")
     .min(0, "Stock cannot be negative"),
@@ -56,6 +47,7 @@ export const pricingSchema = yup.object({
     .typeError("Discount must be a number")
     .min(0, "Discount must be between 0 and 99")
     .max(99, "Discount must be between 0 and 99")
+    .test("decimals", "Discount can have at most 2 decimals", hasMaxTwoDecimals)
     .optional(),
   variations: yup
     .array()

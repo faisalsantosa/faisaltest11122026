@@ -2,7 +2,7 @@
 
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { Modal } from "@/components/ui/Modal";
 import { useGetProductByIdQuery, useUpdateProductMutation } from "@/services/productsApi";
@@ -72,13 +72,24 @@ function QuickEditContent({ product, onClose }: { product: ProductSummary; onClo
   return <QuickEditForm product={product} onClose={onClose} />;
 }
 
+// Only the fields that really changed. Sending the others too could overwrite
+// (or roll back) another edit of the same product that is still running.
+function getChanges(product: ProductSummary, values: Partial<QuickEditValues>): ProductUpdate {
+  return Object.fromEntries(
+    Object.entries(values).filter(
+      ([key, value]) => value !== product[key as keyof QuickEditValues],
+    ),
+  );
+}
+
 function QuickEditForm({ product, onClose }: { product: ProductSummary; onClose: () => void }) {
   const [updateProduct] = useUpdateProductMutation();
   const {
     register,
     handleSubmit,
     setFocus,
-    formState: { errors, isDirty, dirtyFields },
+    control,
+    formState: { errors },
   } = useForm<QuickEditValues>({
     resolver: yupResolver(quickEditSchema),
     defaultValues: {
@@ -93,12 +104,13 @@ function QuickEditForm({ product, onClose }: { product: ProductSummary; onClose:
     setFocus("title");
   }, [setFocus]);
 
-  function onSubmit(values: QuickEditValues) {
-    // Only send what was changed, so this edit doesn't overwrite (or roll back)
-    // fields of another edit of the same product that is still running
-    const changes: ProductUpdate = Object.fromEntries(
-      Object.entries(values).filter(([key]) => dirtyFields[key as keyof QuickEditValues]),
-    );
+  // e.g. only spaces added to the title is not a change
+  const values = useWatch({ control });
+  const hasChanges =
+    Object.keys(getChanges(product, { ...values, title: values.title?.trim() })).length > 0;
+
+  function onSubmit(submitted: QuickEditValues) {
+    const changes = getChanges(product, submitted);
     // optimistic: close right away, the toast shows the result
     updateProduct({ id: product.id, title: product.title, changes });
     onClose();
@@ -153,7 +165,7 @@ function QuickEditForm({ product, onClose }: { product: ProductSummary; onClose:
         </button>
         <button
           type="submit"
-          disabled={!isDirty}
+          disabled={!hasChanges}
           className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-40"
         >
           Save changes
