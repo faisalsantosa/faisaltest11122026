@@ -26,6 +26,12 @@ export function SearchInput() {
     timer.current = setTimeout(() => dispatch(searchChanged(next)), SEARCH_DEBOUNCE_MS);
   }
 
+  // Nothing left to send, e.g. the filters were cleared while waiting.
+  // Without this the old search would come back after 300ms.
+  useEffect(() => {
+    if (value.trim() === search && timer.current) clearTimeout(timer.current);
+  }, [value, search]);
+
   useEffect(() => {
     return () => {
       if (timer.current) clearTimeout(timer.current);
