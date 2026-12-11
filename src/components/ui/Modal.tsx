@@ -1,6 +1,9 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+
+const FOCUSABLE =
+  "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
 
 interface ModalProps {
   open: boolean;
@@ -11,21 +14,52 @@ interface ModalProps {
 
 export function Modal({ open, title, onClose, children }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  // Remember the button that opened the dialog. A layout effect runs before the
+  // children's effects, so a form that focuses its first input doesn't get in the way.
+  useLayoutEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement) {
+      openerRef.current = document.activeElement;
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
 
-    panelRef.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
+    const panel = panelRef.current;
+    const focusable = () => Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+
+    focusable()[0]?.focus();
     document.body.style.overflow = "hidden";
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      // keep the focus inside the dialog
+      const items = focusable();
+      const first = items[0];
+      const last = items[items.length - 1];
+      const outside = !panel?.contains(document.activeElement);
+      if (event.shiftKey && (outside || document.activeElement === first)) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && (outside || document.activeElement === last)) {
+        event.preventDefault();
+        first?.focus();
+      }
     }
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", handleKeyDown);
+      // back to the button that opened the dialog
+      openerRef.current?.focus();
     };
   }, [open, onClose]);
 
