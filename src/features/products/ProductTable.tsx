@@ -29,13 +29,18 @@ export function ProductTable({ products, onEdit, onDelete }: ProductTableProps) 
             <tr key={product.id} className="hover:bg-zinc-50">
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <Image
-                    src={product.thumbnail}
-                    alt=""
-                    width={40}
-                    height={40}
-                    className="size-10 rounded-md bg-zinc-100 object-cover"
-                  />
+                  {/* products made in the wizard have no image */}
+                  {product.thumbnail ? (
+                    <Image
+                      src={product.thumbnail}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="size-10 rounded-md bg-zinc-100 object-cover"
+                    />
+                  ) : (
+                    <div className="size-10 shrink-0 rounded-md bg-zinc-100" />
+                  )}
                   {/* max width so a long title is cut off instead of widening the table */}
                   <div className="max-w-72 min-w-0">
                     <p className="truncate font-medium text-zinc-900" title={product.title}>

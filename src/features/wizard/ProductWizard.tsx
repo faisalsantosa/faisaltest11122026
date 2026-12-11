@@ -130,7 +130,7 @@ export function ProductWizard() {
       dispatch(
         toastAdded({
           type: "success",
-          message: `"${created.title}" was created (ID ${created.id}).`,
+          message: `"${created.title}" was created.`,
         }),
       );
       startOver();

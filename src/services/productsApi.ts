@@ -1,4 +1,11 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
+import { applyLocalChanges, isLocalProductId } from "@/lib/localChanges";
+import {
+  type LocalChangesState,
+  productCreated,
+  productDeleted,
+  productUpdated,
+} from "@/store/slices/localChangesSlice";
 import { toastAdded } from "@/store/slices/toastSlice";
 import {
   buildProductsRequest,
@@ -41,7 +48,7 @@ export const productsApi = createApi({
   keepUnusedDataFor: 120,
   endpoints: (builder) => ({
     getProducts: builder.query<ProductList, ProductFilters>({
-      async queryFn(filters, _api, _extraOptions, baseQuery) {
+      async queryFn(filters, api, _extraOptions, baseQuery) {
         const request = buildProductsRequest(filters);
         const result = await baseQuery({ url: request.url, params: request.params });
         if (result.error) return { error: result.error };
@@ -50,7 +57,9 @@ export const productsApi = createApi({
         if (request.filterCategoryLocally) {
           data = filterAndPaginate(data.products, filters.category, filters.page);
         }
-        return { data: { ...data, pageCount: getTotalPages(data.total) } };
+        const list = { ...data, pageCount: getTotalPages(data.total) };
+        const { localChanges } = api.getState() as { localChanges: LocalChangesState };
+        return { data: applyLocalChanges(list, filters, localChanges) };
       },
       providesTags: (result) => [
         { type: "ProductList", id: "LIST" },
@@ -71,10 +80,38 @@ export const productsApi = createApi({
 
     addProduct: builder.mutation<Product, NewProductPayload>({
       query: (body) => ({ url: "/products/add", method: "POST", body }),
+      async onQueryStarted(body, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          return; // the wizard shows the error
+        }
+        dispatch(
+          productCreated({
+            title: body.title,
+            brand: body.brand,
+            category: body.category,
+            description: body.description,
+            price: body.price,
+            discountPercentage: body.discountPercentage ?? 0,
+            stock: body.stock,
+            rating: 0,
+            availabilityStatus: body.stock > 0 ? "In Stock" : "Out of Stock",
+            thumbnail: "",
+          }),
+        );
+        // reload the cached lists so the new product shows up
+        dispatch(productsApi.util.invalidateTags([{ type: "ProductList", id: "LIST" }]));
+      },
     }),
 
-    deleteProduct: builder.mutation<Product, DeleteProductArgs>({
-      query: ({ id }) => ({ url: `/products/${id}`, method: "DELETE" }),
+    deleteProduct: builder.mutation<{ id: number }, DeleteProductArgs>({
+      async queryFn({ id }, _api, _extraOptions, baseQuery) {
+        // products created in the wizard only exist here, not on the server
+        if (isLocalProductId(id)) return { data: { id } };
+        const result = await baseQuery({ url: `/products/${id}`, method: "DELETE" });
+        return result.error ? { error: result.error } : { data: { id } };
+      },
       async onQueryStarted({ id, title }, { dispatch, getState, queryFulfilled }) {
         const state = getState();
         const cachedFilters = productsApi.util.selectCachedArgsForQuery(state, "getProducts");
@@ -110,6 +147,10 @@ export const productsApi = createApi({
 
         try {
           await queryFulfilled;
+          const product = removed.find((list) => list.product)?.product;
+          dispatch(
+            productDeleted({ id, title, category: product?.category ?? "", brand: product?.brand }),
+          );
           dispatch(toastAdded({ type: "success", message: `"${title}" was deleted.` }));
         } catch {
           // Put the product back by id. patch.undo() is not used because it restores
@@ -139,8 +180,12 @@ export const productsApi = createApi({
       // DummyJSON doesn't really delete, so no refetch here (it would bring the item back)
     }),
 
-    updateProduct: builder.mutation<Product, UpdateProductArgs>({
-      query: ({ id, changes }) => ({ url: `/products/${id}`, method: "PUT", body: changes }),
+    updateProduct: builder.mutation<{ id: number }, UpdateProductArgs>({
+      async queryFn({ id, changes }, _api, _extraOptions, baseQuery) {
+        if (isLocalProductId(id)) return { data: { id } };
+        const result = await baseQuery({ url: `/products/${id}`, method: "PUT", body: changes });
+        return result.error ? { error: result.error } : { data: { id } };
+      },
       async onQueryStarted({ id, title, changes }, { dispatch, getState, queryFulfilled }) {
         const state = getState();
         const lists = productsApi.util
@@ -153,7 +198,8 @@ export const productsApi = createApi({
           }))
           .filter((list) => list.product);
         const detail = productsApi.endpoints.getProductById.select(id)(state).data;
-        const current = detail ?? lists[0]?.product;
+        // the list has the latest values, a refetched detail may be older
+        const current = lists[0]?.product ?? detail;
         // Old values of the changed fields, put back by id if the request fails
         const previous = current ? pickFields(current, changes) : null;
 
@@ -174,6 +220,7 @@ export const productsApi = createApi({
         updateCache((product) => Object.assign(product, changes));
         try {
           await queryFulfilled;
+          dispatch(productUpdated({ id, changes }));
           dispatch(
             toastAdded({ type: "success", message: `"${changes.title ?? title}" was updated.` }),
           );

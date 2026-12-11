@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { DEFAULT_FILTERS } from "@/lib/productQuery";
 import { makeStore } from "@/store/store";
@@ -253,5 +254,96 @@ describe("rollback with several requests at the same time", () => {
     ]);
 
     expect(cachedList(store)?.products[0].price).toBe(30);
+  });
+});
+
+describe("changes in lists loaded later", () => {
+  // DummyJSON doesn't store changes, so a newly loaded list still has them
+  const sortedByPrice = { ...DEFAULT_FILTERS, sort: "price_asc" as const };
+
+  async function loadSortedList(store: ReturnType<typeof makeStore>) {
+    await store.dispatch(productsApi.endpoints.getProducts.initiate(sortedByPrice));
+    return productsApi.endpoints.getProducts.select(sortedByPrice)(store.getState()).data;
+  }
+
+  it("keeps a deleted product hidden", async () => {
+    const store = await setupStore();
+    await store.dispatch(
+      productsApi.endpoints.deleteProduct.initiate({ id: 1, title: "iPhone 15" }),
+    );
+
+    const list = await loadSortedList(store);
+    expect(list?.products.map((product) => product.id)).toEqual([2, 3]);
+    expect(list?.total).toBe(2);
+  });
+
+  it("keeps the edited values", async () => {
+    const store = await setupStore();
+    await store.dispatch(
+      productsApi.endpoints.updateProduct.initiate({
+        id: 2,
+        title: "MacBook Pro",
+        changes: { price: 5 },
+      }),
+    );
+
+    const list = await loadSortedList(store);
+    expect(list?.products[1]).toMatchObject({ id: 2, price: 5 });
+  });
+
+  it("shows a created product, which is then edited and deleted without the API", async () => {
+    const store = await setupStore();
+    await store.dispatch(
+      productsApi.endpoints.addProduct.initiate({
+        title: "Pixel 9",
+        brand: "Google",
+        category: "smartphones",
+        description: "A new phone with a great camera",
+        price: 799,
+        stock: 4,
+        variations: [],
+        weight: 1,
+        dimensions: { width: 1, height: 1, depth: 1 },
+        isFragile: false,
+      }),
+    );
+    // the cached list is reloaded with the new product first
+    await waitFor(() => expect(cachedList(store)?.products[0].title).toBe("Pixel 9"));
+    const id = cachedList(store)?.products[0].id ?? 0;
+
+    // any call to the server for this id would fail
+    server.use(
+      http.put(api(`/products/${id}`), failWith500),
+      http.delete(api(`/products/${id}`), failWith500),
+    );
+    await store.dispatch(
+      productsApi.endpoints.updateProduct.initiate({ id, title: "Pixel 9", changes: { stock: 9 } }),
+    );
+    expect(cachedList(store)?.products[0].stock).toBe(9);
+
+    await store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id, title: "Pixel 9" }));
+    expect(cachedList(store)?.products.map((product) => product.id)).toEqual([1, 2, 3]);
+    expect(selectToasts(store.getState()).at(-1)?.type).toBe("success");
+  });
+
+  it("rolls back to the list values, not an older fetched detail", async () => {
+    const store = await setupStore();
+    // the detail comes from the server and still has the old stock
+    await store.dispatch(productsApi.endpoints.getProductById.initiate(2));
+    store.dispatch(
+      productsApi.util.updateQueryData("getProducts", DEFAULT_FILTERS, (draft) => {
+        draft.products[1].stock = 43;
+      }),
+    );
+    server.use(http.put(api("/products/:id"), failWith500));
+
+    await store.dispatch(
+      productsApi.endpoints.updateProduct.initiate({
+        id: 2,
+        title: "MacBook Pro",
+        changes: { stock: 50 },
+      }),
+    );
+    expect(cachedList(store)?.products[1].stock).toBe(43);
   });
 });

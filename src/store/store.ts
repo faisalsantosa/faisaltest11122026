@@ -2,6 +2,7 @@ import { combineSlices, configureStore, type Middleware } from "@reduxjs/toolkit
 import { setupListeners } from "@reduxjs/toolkit/query";
 import { clearDraft, saveDraft } from "@/lib/draftStorage";
 import { productsApi } from "@/services/productsApi";
+import { localChangesSlice } from "./slices/localChangesSlice";
 import { productsFilterSlice } from "./slices/productsFilterSlice";
 import { toastSlice } from "./slices/toastSlice";
 import { uiSlice } from "./slices/uiSlice";
@@ -18,6 +19,7 @@ export const rootReducer = combineSlices(
   uiSlice,
   toastSlice,
   wizardDraftSlice,
+  localChangesSlice,
 );
 
 export type RootState = ReturnType<typeof rootReducer>;

@@ -6,7 +6,8 @@ import { useForm } from "react-hook-form";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { Modal } from "@/components/ui/Modal";
 import { useGetProductByIdQuery, useUpdateProductMutation } from "@/services/productsApi";
-import { type Product, type ProductSummary, type ProductUpdate } from "@/types/product";
+import { isLocalProductId } from "@/lib/localChanges";
+import { type ProductSummary, type ProductUpdate } from "@/types/product";
 import { quickEditSchema, type QuickEditValues } from "./quickEditSchema";
 
 interface QuickEditModalProps {
@@ -23,7 +24,9 @@ export function QuickEditModal({ product, onClose }: QuickEditModalProps) {
 }
 
 function QuickEditContent({ product, onClose }: { product: ProductSummary; onClose: () => void }) {
-  const { data, isLoading, isError } = useGetProductByIdQuery(product.id);
+  // products created in the wizard are not on the server
+  const isLocal = isLocalProductId(product.id);
+  const { data, isLoading, isError } = useGetProductByIdQuery(product.id, { skip: isLocal });
 
   if (isLoading) {
     return (
@@ -38,22 +41,16 @@ function QuickEditContent({ product, onClose }: { product: ProductSummary; onClo
     );
   }
 
-  if (isError || !data) {
+  if (isError || (!data && !isLocal)) {
     return <p className="text-sm text-red-600">Could not load this product.</p>;
   }
 
-  // DummyJSON doesn't store changes, so a new fetch can return old values.
-  // The list row has the latest ones (including earlier edits).
-  const { title, price, stock, discountPercentage } = product;
-  return (
-    <QuickEditForm
-      product={{ ...data, title, price, stock, discountPercentage }}
-      onClose={onClose}
-    />
-  );
+  // Start from the list row: DummyJSON doesn't store changes, so the
+  // fetched product can have older values than the row.
+  return <QuickEditForm product={product} onClose={onClose} />;
 }
 
-function QuickEditForm({ product, onClose }: { product: Product; onClose: () => void }) {
+function QuickEditForm({ product, onClose }: { product: ProductSummary; onClose: () => void }) {
   const [updateProduct] = useUpdateProductMutation();
   const {
     register,

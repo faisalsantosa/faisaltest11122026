@@ -93,9 +93,7 @@ describe("ProductWizard", () => {
       hazardousDisclaimer: true,
       shippingNotes: "Keep upright, do not stack",
     });
-    expect(selectToasts(store.getState())[0].message).toBe(
-      '"Galaxy Test Phone" was created (ID 195).',
-    );
+    expect(selectToasts(store.getState())[0].message).toBe('"Galaxy Test Phone" was created.');
     expect(localStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
   });
 

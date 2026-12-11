@@ -17,13 +17,15 @@ export function ProductGrid({ products, onEdit, onDelete }: ProductGridProps) {
           className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white"
         >
           <div className="relative aspect-[4/3] bg-zinc-100">
-            <Image
-              src={product.thumbnail}
-              alt={product.title}
-              fill
-              sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-              className="object-contain p-4"
-            />
+            {product.thumbnail && (
+              <Image
+                src={product.thumbnail}
+                alt={product.title}
+                fill
+                sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                className="object-contain p-4"
+              />
+            )}
           </div>
           <div className="flex flex-1 flex-col gap-2 p-4">
             <div>
