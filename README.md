@@ -83,9 +83,11 @@ _How did you implement state rollback for optimistic updates when API calls fail
 
 In the mutation's `onQueryStarted`:
 
-1. Find every cached `getProducts` list that contains the product (via its `Product` tag) and patch it with `updateQueryData`. Quick Edit also patches the `getProductById` cache.
-2. Keep the patch results.
-3. If the request fails, call `patch.undo()` on each of them, so the cache goes back to how it was before.
+1. Find every cached `getProducts` list that contains the product and change it right away with `updateQueryData`. A delete also lowers the total of the other cached pages of the same list. Quick Edit also changes the `getProductById` cache.
+2. Before changing anything, remember what is needed to undo it: for a delete the product and its position in each list, for an update the old values of the changed fields.
+3. If the request fails, put that back by product id: the deleted product goes back to its position (and the total goes up again), the updated fields get their old values.
 4. Show an error toast. The toast stores the failed request as plain data (`{ endpoint, args }`), and the Retry button sends the same mutation again, with the same optimistic update and rollback.
+
+I don't use `patch.undo()` for this. It restores the old list as a whole (and `undo` of an update writes to an array index), so when two requests run at the same time, rolling back one would also undo the other.
 
 There is no refetch after a successful change because DummyJSON doesn't save it (a refetch would bring the old data back).

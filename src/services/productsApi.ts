@@ -12,9 +12,17 @@ import {
   type NewProductPayload,
   type Product,
   type ProductsResponse,
+  type ProductUpdate,
   type UpdateProductArgs,
 } from "@/types/product";
 import { baseQueryWithSimulatedFailure } from "./baseQuery";
+
+// Current values of the fields in `changes`
+function pickFields(product: Partial<Product>, changes: ProductUpdate): ProductUpdate {
+  return Object.fromEntries(
+    Object.keys(changes).map((key) => [key, product[key as keyof ProductUpdate]]),
+  ) as ProductUpdate;
+}
 
 export const productsApi = createApi({
   reducerPath: "productsApi",
@@ -58,8 +66,6 @@ export const productsApi = createApi({
     deleteProduct: builder.mutation<Product, DeleteProductArgs>({
       query: ({ id }) => ({ url: `/products/${id}`, method: "DELETE" }),
       async onQueryStarted({ id, title }, { dispatch, getState, queryFulfilled }) {
-        // Remove the product from every cached list right away. Other cached pages
-        // of the same list don't contain it, but their total goes down too.
         const state = getState();
         const cachedFilters = productsApi.util.selectCachedArgsForQuery(state, "getProducts");
         const listsWithProduct = cachedFilters.filter((filters) =>
@@ -67,23 +73,41 @@ export const productsApi = createApi({
             .select(filters)(state)
             .data?.products.some((product) => product.id === id),
         );
-        const patches = cachedFilters
+
+        // Remove the product from every cached list right away. Other cached pages
+        // of the same list don't contain it, but their total goes down too.
+        // Remember where it was, so it can be put back if the request fails.
+        const removed = cachedFilters
           .filter((filters) => listsWithProduct.some((list) => isSameList(list, filters)))
-          .map((filters) =>
+          .map((filters) => {
+            const products =
+              productsApi.endpoints.getProducts.select(filters)(state).data?.products;
+            const index = products?.findIndex((product) => product.id === id) ?? -1;
             dispatch(
               productsApi.util.updateQueryData("getProducts", filters, (draft) => {
                 draft.products = draft.products.filter((product) => product.id !== id);
                 draft.total = Math.max(0, draft.total - 1);
               }),
-            ),
-          );
+            );
+            return { filters, index, product: products?.[index] };
+          });
 
         try {
           await queryFulfilled;
           dispatch(toastAdded({ type: "success", message: `"${title}" was deleted.` }));
         } catch {
-          // Request failed: put the product back
-          patches.forEach((patch) => patch.undo());
+          // Put the product back by id. patch.undo() is not used because it restores
+          // the whole list and would also undo other deletes made in the meantime.
+          removed.forEach(({ filters, index, product }) =>
+            dispatch(
+              productsApi.util.updateQueryData("getProducts", filters, (draft) => {
+                if (product && !draft.products.some((item) => item.id === id)) {
+                  draft.products.splice(Math.min(index, draft.products.length), 0, product);
+                }
+                draft.total += 1;
+              }),
+            ),
+          );
           dispatch(
             toastAdded({
               type: "error",
@@ -99,35 +123,47 @@ export const productsApi = createApi({
     updateProduct: builder.mutation<Product, UpdateProductArgs>({
       query: ({ id, changes }) => ({ url: `/products/${id}`, method: "PUT", body: changes }),
       async onQueryStarted({ id, title, changes }, { dispatch, getState, queryFulfilled }) {
-        const patches = productsApi.util
-          .selectInvalidatedBy(getState(), [{ type: "Product", id }])
-          .map((entry) => {
-            if (entry.endpointName === "getProducts") {
-              return dispatch(
-                productsApi.util.updateQueryData(
-                  "getProducts",
-                  entry.originalArgs as ProductFilters,
-                  (draft) => {
-                    const product = draft.products.find((item) => item.id === id);
-                    if (product) Object.assign(product, changes);
-                  },
-                ),
-              );
-            }
-            return dispatch(
+        const state = getState();
+        const lists = productsApi.util
+          .selectCachedArgsForQuery(state, "getProducts")
+          .map((filters) => ({
+            filters,
+            product: productsApi.endpoints.getProducts
+              .select(filters)(state)
+              .data?.products.find((item) => item.id === id),
+          }))
+          .filter((list) => list.product);
+        const detail = productsApi.endpoints.getProductById.select(id)(state).data;
+        const current = detail ?? lists[0]?.product;
+        // Old values of the changed fields, put back by id if the request fails
+        const previous = current ? pickFields(current, changes) : null;
+
+        function applyToCache(fields: ProductUpdate) {
+          lists.forEach(({ filters }) =>
+            dispatch(
+              productsApi.util.updateQueryData("getProducts", filters, (draft) => {
+                const product = draft.products.find((item) => item.id === id);
+                if (product) Object.assign(product, fields);
+              }),
+            ),
+          );
+          if (detail) {
+            dispatch(
               productsApi.util.updateQueryData("getProductById", id, (draft) => {
-                Object.assign(draft, changes);
+                Object.assign(draft, fields);
               }),
             );
-          });
+          }
+        }
 
+        applyToCache(changes);
         try {
           await queryFulfilled;
           dispatch(
             toastAdded({ type: "success", message: `"${changes.title ?? title}" was updated.` }),
           );
         } catch {
-          patches.forEach((patch) => patch.undo());
+          if (previous) applyToCache(previous);
           dispatch(
             toastAdded({
               type: "error",

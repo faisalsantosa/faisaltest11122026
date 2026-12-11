@@ -183,3 +183,43 @@ describe("getProducts", () => {
     expect(result.error).toMatchObject({ status: 500 });
   });
 });
+
+describe("rollback with several requests at the same time", () => {
+  it("only puts back the product whose delete failed", async () => {
+    const store = await setupStore();
+    server.use(
+      http.delete(api("/products/:id"), ({ params }) =>
+        params.id === "1" ? failWith500() : HttpResponse.json({ id: 2, isDeleted: true }),
+      ),
+    );
+
+    await Promise.all([
+      store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id: 1, title: "iPhone 15" })),
+      store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id: 2, title: "MacBook Pro" })),
+    ]);
+
+    expect(cachedList(store)?.products.map((product) => product.id)).toEqual([1, 3]);
+    expect(cachedList(store)?.total).toBe(2);
+  });
+
+  it("puts back the old values of the right product after a failed update", async () => {
+    const store = await setupStore();
+    server.use(http.put(api("/products/:id"), failWith500));
+
+    await Promise.all([
+      store.dispatch(
+        productsApi.endpoints.updateProduct.initiate({
+          id: 3,
+          title: "Galaxy S24",
+          changes: { title: "Galaxy S24 Ultra", price: 1 },
+        }),
+      ),
+      // deleting an earlier product moves the updated one to another index
+      store.dispatch(productsApi.endpoints.deleteProduct.initiate({ id: 1, title: "iPhone 15" })),
+    ]);
+
+    const products = cachedList(store)?.products ?? [];
+    expect(products.map((product) => product.id)).toEqual([2, 3]);
+    expect(products[1]).toMatchObject({ title: "Galaxy S24", price: mockSummaries[2].price });
+  });
+});
