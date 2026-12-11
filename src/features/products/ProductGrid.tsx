@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { formatPrice, getDiscountedPrice } from "@/lib/format";
+import { ProductPrice } from "./ProductPrice";
 import { type ProductSummary } from "@/types/product";
 import { ProductActions, type ProductActionHandlers } from "./ProductActions";
 import { StockBadge } from "./StockBadge";
@@ -34,16 +34,7 @@ export function ProductGrid({ products, onEdit, onDelete }: ProductGridProps) {
               <p className="text-xs text-zinc-500">{product.brand ?? "No brand"}</p>
             </div>
             <div className="mt-auto flex items-end justify-between gap-2">
-              <div>
-                <p className="font-semibold tabular-nums">
-                  {formatPrice(getDiscountedPrice(product.price, product.discountPercentage))}
-                </p>
-                {product.discountPercentage > 0 && (
-                  <p className="text-xs text-zinc-400 tabular-nums line-through">
-                    {formatPrice(product.price)}
-                  </p>
-                )}
-              </div>
+              <ProductPrice price={product.price} discountPercentage={product.discountPercentage} />
               <p className="text-sm text-zinc-600">★ {product.rating.toFixed(1)}</p>
             </div>
             <div className="flex items-center justify-between gap-2">

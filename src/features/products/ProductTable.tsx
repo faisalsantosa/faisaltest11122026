@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { formatPrice, getDiscountedPrice } from "@/lib/format";
+import { ProductPrice } from "./ProductPrice";
 import { type ProductSummary } from "@/types/product";
 import { ProductActions, type ProductActionHandlers } from "./ProductActions";
 import { StockBadge } from "./StockBadge";
@@ -49,12 +49,10 @@ export function ProductTable({ products, onEdit, onDelete }: ProductTableProps) 
                 {product.category.replace(/-/g, " ")}
               </td>
               <td className="px-4 py-3 text-right tabular-nums">
-                <p className="font-medium">
-                  {formatPrice(getDiscountedPrice(product.price, product.discountPercentage))}
-                </p>
-                {product.discountPercentage > 0 && (
-                  <p className="text-xs text-zinc-400 line-through">{formatPrice(product.price)}</p>
-                )}
+                <ProductPrice
+                  price={product.price}
+                  discountPercentage={product.discountPercentage}
+                />
               </td>
               <td className="px-4 py-3">
                 <StockBadge stock={product.stock} />
