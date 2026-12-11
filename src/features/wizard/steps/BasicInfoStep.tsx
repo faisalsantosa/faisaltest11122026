@@ -11,7 +11,7 @@ export function BasicInfoStep() {
     control,
     formState: { errors },
   } = useFormContext<ProductWizardValues>();
-  const { data: categories = [], isLoading } = useGetCategoriesQuery();
+  const { data: categories = [], isLoading, isError, refetch } = useGetCategoriesQuery();
   const description = useWatch({ control, name: "description" }) ?? "";
 
   return (
@@ -47,6 +47,14 @@ export function BasicInfoStep() {
             </select>
           )}
         />
+        {isError && (
+          <p className="text-xs text-red-600">
+            Could not load the categories.{" "}
+            <button type="button" onClick={() => refetch()} className="font-medium underline">
+              Try again
+            </button>
+          </p>
+        )}
       </FormField>
 
       <div className="sm:col-span-2">

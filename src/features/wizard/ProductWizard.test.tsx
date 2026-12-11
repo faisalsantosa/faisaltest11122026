@@ -124,6 +124,22 @@ describe("ProductWizard", () => {
     expect(screen.getByLabelText("Category")).toHaveValue("smartphones");
   });
 
+  it("lets the user retry when the categories could not be loaded", async () => {
+    server.use(
+      http.get(api("/products/categories"), () => HttpResponse.json({}, { status: 500 }), {
+        once: true,
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithStore(<ProductWizard />);
+
+    expect(await screen.findByText(/Could not load the categories/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("option", { name: "Smartphones" })).toBeInTheDocument();
+    expect(screen.queryByText(/Could not load the categories/)).not.toBeInTheDocument();
+  });
+
   it("shows None on review when the discount is left empty", async () => {
     const user = userEvent.setup();
     renderWithStore(<ProductWizard />);
